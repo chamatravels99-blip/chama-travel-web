@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "../components/ScrollReveal";
+import ToursNavbar from "../tours/components/ToursNavbar";
 import {
   FALLBACK_GALLERY_PHOTOS,
   GALLERY_CATEGORIES,
@@ -79,8 +80,9 @@ export default function GalleryPage() {
   }, [galleryIsOpen, visiblePhotos.length]);
 
   return (
-    <main className="min-h-screen bg-slate-50 flex flex-col justify-between py-16 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl w-full pt-12">
+    <main className="min-h-screen bg-slate-50 flex flex-col justify-between pb-16 pt-28 px-4 sm:px-6 lg:px-8">
+      <ToursNavbar activePage="Gallery" forceSolid />
+      <div className="mx-auto max-w-7xl w-full pt-4">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-bold uppercase tracking-[0.25em] text-blue-700 animate-hero-badge">
             CHAMA TRAVELS GALLERY
