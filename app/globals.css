@@ -520,7 +520,7 @@ footer a:hover {
 
 .scroll-reveal[data-revealed="true"] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   will-change: auto;
 }
 
