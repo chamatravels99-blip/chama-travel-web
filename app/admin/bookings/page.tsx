@@ -1,9 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BookingOperations from './BookingOperations';
 import BookingActivity from './BookingActivity';
 import BookingBillingPanel from './BookingBillingPanel';
+import GoogleLocationInput from '@/app/components/GoogleLocationInput';
+import {
+  calculateRouteMetrics,
+  type LatLngPoint,
+  type SelectedLocation,
+} from '@/lib/google-maps-client';
 import {
   customerWhatsAppUrl,
   formatDriverTripDispatchMessage,
@@ -40,6 +46,7 @@ type BookingLeg = {
   dropoff_location: string;
   pickup_at: string;
   planned_end_at: string | null;
+  distance_km?: number | null;
   trip_status: string;
 };
 
@@ -392,7 +399,15 @@ export default function AdminBookingsPage() {
   const [manualAutoConfirm, setManualAutoConfirm] = useState(true);
   const [manualCurrency, setManualCurrency] = useState<'LKR' | 'USD'>('LKR');
   const [manualAgreedAmount, setManualAgreedAmount] = useState('');
+  const [manualPickupCoords, setManualPickupCoords] = useState<LatLngPoint | null>(null);
+  const [manualDropoffCoords, setManualDropoffCoords] = useState<LatLngPoint | null>(null);
+  const [manualDistanceKm, setManualDistanceKm] = useState<number>(0);
+  const [manualDurationText, setManualDurationText] = useState<string>('');
+  const [manualRouteLoading, setManualRouteLoading] = useState(false);
+  const [manualSuggestedPrice, setManualSuggestedPrice] = useState<number | null>(null);
+  const [manualPriceEdited, setManualPriceEdited] = useState(false);
   const [savingManualBooking, setSavingManualBooking] = useState(false);
+  const manualRouteReqRef = useRef(0);
 
   const loadFleetCategories = useCallback(async () => {
     try {
@@ -747,10 +762,140 @@ export default function AdminBookingsPage() {
     });
   }, [calendarMonth]);
 
+  const manualCalculatedDays = useMemo(() => {
+    if (!manualPickupDate || !manualEndDate) return 1;
+    const start = Date.parse(`${manualPickupDate}T00:00:00Z`);
+    const end = Date.parse(`${manualEndDate}T00:00:00Z`);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 1;
+    return Math.max(1, Math.round((end - start) / 86400000) + 1);
+  }, [manualPickupDate, manualEndDate]);
+
+  // Auto-calculate driving distance & time in "+ Add Manual Booking" modal
+  useEffect(() => {
+    if (!showManualBookingModal) return;
+    const origin = manualPickupCoords ?? manualPickupLocation.trim();
+    const destination = manualDropoffCoords ?? manualDropoffLocation.trim();
+    const hasOrigin = typeof origin === 'string' ? origin.length >= 3 : true;
+    const hasDestination = typeof destination === 'string' ? destination.length >= 3 : true;
+
+    const reqId = ++manualRouteReqRef.current;
+
+    if (!hasOrigin || !hasDestination) {
+      const clearTimer = window.setTimeout(() => {
+        if (manualRouteReqRef.current !== reqId) return;
+        setManualDistanceKm(0);
+        setManualDurationText('');
+        setManualRouteLoading(false);
+      }, 0);
+      return () => window.clearTimeout(clearTimer);
+    }
+
+    const delayMs = manualPickupCoords && manualDropoffCoords ? 120 : 650;
+    const timer = window.setTimeout(async () => {
+      setManualRouteLoading(true);
+      try {
+        const metrics = await calculateRouteMetrics(origin, destination);
+        if (manualRouteReqRef.current !== reqId) return;
+        if (metrics) {
+          setManualDistanceKm(metrics.distanceKm);
+          setManualDurationText(metrics.durationText);
+        } else {
+          setManualDistanceKm(0);
+          setManualDurationText('');
+        }
+      } finally {
+        if (manualRouteReqRef.current === reqId) {
+          setManualRouteLoading(false);
+        }
+      }
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    showManualBookingModal,
+    manualPickupCoords,
+    manualDropoffCoords,
+    manualPickupLocation,
+    manualDropoffLocation,
+  ]);
+
+  // Auto-suggest quote price from /api/bookings/quote-preview in "+ Add Manual Booking" modal
+  useEffect(() => {
+    if (!showManualBookingModal) return;
+    let active = true;
+    const serviceAliasMap: Record<string, string> = {
+      'Airport Pickup': 'airport_pickup',
+      'Airport Drop': 'airport_drop',
+      'Chauffeur Tour': 'chauffeur_tour',
+      'Day Trip': 'day_trip',
+      'Point-to-Point Transfer': 'point_to_point',
+    };
+    const mappedService = serviceAliasMap[manualServiceType] ?? 'airport_pickup';
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/bookings/quote-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_type: mappedService,
+            currency: manualCurrency,
+            days: manualCalculatedDays,
+            passengers: Math.max(1, Number(manualPassengers) || 1),
+            legs: 1,
+            km: Math.max(0, manualDistanceKm),
+          }),
+        });
+        const json = (await res.json()) as {
+          success?: boolean;
+          quotesByCategoryId?: Record<
+            string,
+            { category_code?: string; matched?: boolean; total?: number | null }
+          >;
+        };
+        if (!active || !res.ok || !json.success || !json.quotesByCategoryId) return;
+
+        const matchingQuote = Object.values(json.quotesByCategoryId).find(
+          (q) => q.category_code?.toLowerCase() === manualCategoryCode.toLowerCase()
+        );
+        if (matchingQuote?.matched && typeof matchingQuote.total === 'number' && matchingQuote.total > 0) {
+          setManualSuggestedPrice(matchingQuote.total);
+          if (!manualPriceEdited) {
+            setManualAgreedAmount(String(matchingQuote.total));
+          }
+        } else {
+          setManualSuggestedPrice(null);
+        }
+      } catch {
+        if (active) setManualSuggestedPrice(null);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [
+    showManualBookingModal,
+    manualServiceType,
+    manualCurrency,
+    manualCalculatedDays,
+    manualPassengers,
+    manualDistanceKm,
+    manualCategoryCode,
+    manualPriceEdited,
+  ]);
+
   function openManualBookingModal(prefillDate?: string) {
     const targetDate = prefillDate || colomboDateKey(new Date().toISOString());
     setManualPickupDate(targetDate);
     setManualEndDate('');
+    setManualPickupCoords(null);
+    setManualDropoffCoords(null);
+    setManualDistanceKm(0);
+    setManualDurationText('');
+    setManualSuggestedPrice(null);
+    setManualPriceEdited(false);
     if (fleetCategories.length === 0) {
       void loadFleetCategories();
     }
@@ -818,6 +963,9 @@ export default function AdminBookingsPage() {
           auto_confirm: manualAutoConfirm,
           currency: manualCurrency,
           agreed_amount: manualAutoConfirm ? manualAgreedAmount.trim() : null,
+          ...(manualDistanceKm > 0 ? { distance_km: manualDistanceKm } : {}),
+          ...(manualDurationText ? { estimated_duration: manualDurationText } : {}),
+          days: manualCalculatedDays,
         }),
       });
       const result = (await response.json()) as OperationResponse;
@@ -832,6 +980,12 @@ export default function AdminBookingsPage() {
       setManualCustomerCountry('');
       setManualPickupLocation('');
       setManualDropoffLocation('');
+      setManualPickupCoords(null);
+      setManualDropoffCoords(null);
+      setManualDistanceKm(0);
+      setManualDurationText('');
+      setManualSuggestedPrice(null);
+      setManualPriceEdited(false);
       setManualFlightNumber('');
       setManualSpecialNotes('');
       setManualAgreedAmount('');
@@ -3510,27 +3664,64 @@ export default function AdminBookingsPage() {
                     </select>
                   </label>
 
-                  <label className="block text-xs font-bold text-slate-700">
-                    Pickup Location <span className="text-rose-600">*</span>
-                    <input
-                      type="text"
+                  <div className="block text-xs font-bold text-slate-700">
+                    <span className="mb-1 block">
+                      Pickup Location <span className="text-rose-600">*</span>
+                    </span>
+                    <GoogleLocationInput
                       value={manualPickupLocation}
-                      onChange={(e) => setManualPickupLocation(e.target.value)}
+                      onChange={(val) => {
+                        setManualPickupLocation(val);
+                        setManualPickupCoords(null);
+                      }}
+                      onPlaceSelected={(loc: SelectedLocation) => {
+                        setManualPickupLocation(loc.address);
+                        setManualPickupCoords(
+                          loc.lat !== null && loc.lng !== null ? { lat: loc.lat, lng: loc.lng } : null
+                        );
+                      }}
                       placeholder="e.g. Bandaranaike Airport (BIA) / Colombo Hotel"
-                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
                     />
-                  </label>
+                  </div>
 
-                  <label className="block text-xs font-bold text-slate-700">
-                    Drop-off Location <span className="text-rose-600">*</span>
-                    <input
-                      type="text"
+                  <div className="block text-xs font-bold text-slate-700">
+                    <span className="mb-1 block">
+                      Drop-off Location <span className="text-rose-600">*</span>
+                    </span>
+                    <GoogleLocationInput
                       value={manualDropoffLocation}
-                      onChange={(e) => setManualDropoffLocation(e.target.value)}
+                      onChange={(val) => {
+                        setManualDropoffLocation(val);
+                        setManualDropoffCoords(null);
+                      }}
+                      onPlaceSelected={(loc: SelectedLocation) => {
+                        setManualDropoffLocation(loc.address);
+                        setManualDropoffCoords(
+                          loc.lat !== null && loc.lng !== null ? { lat: loc.lat, lng: loc.lng } : null
+                        );
+                      }}
                       placeholder="e.g. Ella / Sigiriya / Mirissa"
-                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900"
                     />
-                  </label>
+                  </div>
+
+                  {(manualRouteLoading || manualDistanceKm > 0) && (
+                    <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-bold text-blue-900">
+                      <span>
+                        {manualRouteLoading
+                          ? 'Calculating route distance & driving time…'
+                          : `📍 Distance: ${manualDistanceKm} km • Est. Time: ${manualDurationText || '—'}`}
+                      </span>
+                      {manualSuggestedPrice !== null && (
+                        <span className="text-emerald-800">
+                          Auto-Quote Suggestion: {manualCurrency}{' '}
+                          {manualSuggestedPrice.toLocaleString('en-US', {
+                            minimumFractionDigits: manualCurrency === 'USD' ? 2 : 0,
+                            maximumFractionDigits: 2,
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block text-xs font-bold text-slate-700">
@@ -3656,13 +3847,32 @@ export default function AdminBookingsPage() {
                       </select>
                     </label>
                     <label className="block text-xs font-bold text-emerald-950 sm:col-span-2">
-                      Agreed Total Price ({manualCurrency}) <span className="text-rose-600">*</span>
+                      <span className="flex items-center justify-between gap-2">
+                        <span>
+                          Agreed Total Price ({manualCurrency}) <span className="text-rose-600">*</span>
+                        </span>
+                        {manualSuggestedPrice !== null && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManualAgreedAmount(String(manualSuggestedPrice));
+                              setManualPriceEdited(false);
+                            }}
+                            className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900 hover:bg-emerald-200 transition"
+                          >
+                            Use Auto-Quote ({manualCurrency} {manualSuggestedPrice.toLocaleString('en-US')})
+                          </button>
+                        )}
+                      </span>
                       <input
                         type="number"
                         min={1}
                         step="0.01"
                         value={manualAgreedAmount}
-                        onChange={(e) => setManualAgreedAmount(e.target.value)}
+                        onChange={(e) => {
+                          setManualAgreedAmount(e.target.value);
+                          setManualPriceEdited(true);
+                        }}
                         placeholder={manualCurrency === 'LKR' ? 'e.g. 25000' : 'e.g. 120'}
                         className="mt-1 w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-bold text-slate-900"
                       />

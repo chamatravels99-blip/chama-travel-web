@@ -832,11 +832,12 @@ export default function PricingPage() {
           </label>
 
           <label className="block text-xs font-bold text-slate-700">
-            Extra KM (Optional)
+            Route Distance (KM)
             <input
               type="number"
               min="0"
               max="50000"
+              step="0.1"
               value={simKm}
               onChange={(e) => setSimKm(e.target.value)}
               className="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs font-bold text-slate-900"

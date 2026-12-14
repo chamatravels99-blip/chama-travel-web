@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import BookingForm, { type BookingFormInitialValues } from '@/components/BookingForm';
+import BookingWizard, {
+  type BookingWizardInitialValues,
+  type WizardServiceType,
+} from '@/app/booking/BookingWizard';
 import PromoOfferBanner from '@/app/components/PromoOfferBanner';
-import { SERVICE_TYPES, VEHICLES } from '@/lib/constants';
 import { getServerSiteSettings } from '@/lib/server/site-settings';
 import { buildWhatsAppUrl } from '@/lib/site-settings';
 
@@ -28,67 +30,75 @@ function singleValue(value: string | string[] | undefined, maxLength: number) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
-function parseInitialValues(searchParams: BookingSearchParams): Partial<BookingFormInitialValues> {
-  const serviceType = singleValue(searchParams.service_type, 40);
-  const journeyType = singleValue(searchParams.journey_type, 20);
+function mapWizardServiceType(raw: string, hasTour: boolean): WizardServiceType {
+  const normalized = raw.trim().toLowerCase();
+  switch (normalized) {
+    case 'airport_pickup':
+    case 'airport_transfer':
+    case 'airport':
+      return 'airport_pickup';
+    case 'airport_drop':
+      return 'airport_drop';
+    case 'day_trip':
+    case 'day-trip':
+      return 'day_trip';
+    case 'chauffeur_tour':
+    case 'round_tour':
+    case 'round-tour':
+    case 'tour':
+      return 'chauffeur_tour';
+    case 'point_to_point':
+    case 'vehicle_hire':
+    case 'one_way':
+      return 'point_to_point';
+    default:
+      return hasTour ? 'chauffeur_tour' : 'point_to_point';
+  }
+}
+
+function parseInitialValues(searchParams: BookingSearchParams): BookingWizardInitialValues {
+  const tourParam = singleValue(searchParams.tour, 120);
+  const destinationParam = singleValue(searchParams.destination, 200);
+  const serviceParam =
+    singleValue(searchParams.service, 40) || singleValue(searchParams.service_type, 40);
   const vehicleType = singleValue(searchParams.vehicle_type, 40);
   const rawPassengers = Number(singleValue(searchParams.passengers, 3));
   const rawLuggage = Number(singleValue(searchParams.luggage, 3));
-  const itineraryValue = singleValue(searchParams.itinerary, 2000);
-  let stops: string[] = [];
+  const rawCurrency = singleValue(searchParams.currency, 3).toUpperCase();
 
-  if (itineraryValue) {
-    try {
-      const parsed: unknown = JSON.parse(itineraryValue);
-      if (Array.isArray(parsed)) {
-        stops = parsed
-          .filter((stop): stop is string => typeof stop === 'string')
-          .map((stop) => stop.trim().slice(0, 200))
-          .filter(Boolean)
-          .slice(0, 9);
-      }
-    } catch {
-      stops = [];
-    }
-  }
+  const pickupLocation = singleValue(searchParams.pickup_location, 200);
+  const dropoffLocation =
+    singleValue(searchParams.dropoff_location, 200) || destinationParam;
 
-  const initialValues: Partial<BookingFormInitialValues> = {
-    name: singleValue(searchParams.name, 120),
-    email: singleValue(searchParams.email, 254),
-    phone: singleValue(searchParams.phone, 30),
-    pickup_location: singleValue(searchParams.pickup_location, 200),
-    dropoff_location: singleValue(searchParams.dropoff_location, 200),
-    pickup_date: singleValue(searchParams.pickup_date, 10),
-    pickup_time: singleValue(searchParams.pickup_time, 5),
-    flight_number: serviceType === 'airport_transfer'
-      ? singleValue(searchParams.flight_number, 20)
-      : '',
-    passengers: Number.isInteger(rawPassengers) && rawPassengers >= 1 && rawPassengers <= 14
-      ? rawPassengers
-      : 1,
-    luggage: Number.isInteger(rawLuggage) && rawLuggage >= 0 && rawLuggage <= 14
-      ? rawLuggage
-      : 0,
-    notes: singleValue(searchParams.notes, 1000),
-    legs: stops.slice(1).map((stop, index) => ({
-      pickup_location: stops[index],
-      dropoff_location: stop,
-    })),
+  const baseNotes = singleValue(searchParams.notes, 800);
+  const notes =
+    tourParam && !baseNotes.toLowerCase().includes(tourParam.toLowerCase())
+      ? [baseNotes, `Interested in tour package: ${tourParam}`].filter(Boolean).join('\n')
+      : baseNotes;
+
+  return {
+    service_type: mapWizardServiceType(serviceParam, Boolean(tourParam)),
+    tour_name: tourParam || undefined,
+    pickup_location: pickupLocation || undefined,
+    dropoff_location: dropoffLocation || undefined,
+    pickup_date: singleValue(searchParams.pickup_date, 10) || undefined,
+    pickup_time: singleValue(searchParams.pickup_time, 5) || undefined,
+    vehicle_type: vehicleType || undefined,
+    passengers:
+      Number.isInteger(rawPassengers) && rawPassengers >= 1 && rawPassengers <= 50
+        ? rawPassengers
+        : undefined,
+    luggage:
+      Number.isInteger(rawLuggage) && rawLuggage >= 0 && rawLuggage <= 50
+        ? rawLuggage
+        : undefined,
+    flight_number: singleValue(searchParams.flight_number, 20) || undefined,
+    name: singleValue(searchParams.name, 120) || undefined,
+    email: singleValue(searchParams.email, 254) || undefined,
+    phone: singleValue(searchParams.phone, 30) || undefined,
+    notes: notes || undefined,
+    currency: rawCurrency === 'LKR' ? 'LKR' : 'USD',
   };
-
-  if (SERVICE_TYPES.some((service) => service.value === serviceType)) {
-    initialValues.service_type = serviceType;
-  }
-  if (journeyType === 'one_way' || journeyType === 'return' || journeyType === 'multi_leg') {
-    initialValues.journey_type = stops.length >= 3 ? 'multi_leg' : journeyType;
-  } else if (stops.length >= 3) {
-    initialValues.journey_type = 'multi_leg';
-  }
-  if (VEHICLES.some((vehicle) => vehicle.value === vehicleType)) {
-    initialValues.vehicle_type = vehicleType;
-  }
-
-  return initialValues;
 }
 
 export default async function BookingPage({
@@ -166,11 +176,27 @@ export default async function BookingPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       <PromoOfferBanner />
-      <main className="py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <BookingForm initialValues={initialValues} />
+      <main className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <header className="text-center sm:text-left">
+            <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-blue-700 ring-1 ring-blue-200">
+              Online Booking &amp; Instant Distance Estimate
+            </span>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+              Book Your Private Sri Lanka Transfer or Tour
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Search any airport, hotel, or destination across Sri Lanka, preview your live route distance, and choose your private A/C vehicle.
+            </p>
+          </header>
+
+          <BookingWizard
+            initialValues={initialValues}
+            whatsappNumber={siteSettings.whatsapp_number}
+            businessName={siteSettings.business_name}
+          />
         </div>
       </main>
     </div>

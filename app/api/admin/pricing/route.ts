@@ -4,6 +4,17 @@ import { createServiceClient } from '@/lib/server/service-client';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SERVICE_TYPES = new Set(['airport_transfer', 'day_trip', 'round_tour', 'vehicle_hire', 'custom']);
+const SERVICE_TYPE_ALIASES: Record<string, string> = {
+  airport_pickup: 'airport_transfer',
+  airport_drop: 'airport_transfer',
+  airport_transfer: 'airport_transfer',
+  point_to_point: 'vehicle_hire',
+  vehicle_hire: 'vehicle_hire',
+  day_trip: 'day_trip',
+  chauffeur_tour: 'round_tour',
+  round_tour: 'round_tour',
+  custom: 'custom',
+};
 const ALLOWED_UNITS = new Set(['booking', 'leg', 'passenger', 'day', 'km']);
 
 function optionalUuid(value: unknown) {
@@ -53,7 +64,8 @@ export async function POST(request: Request) {
     // Read-only Quote Preview Calculator: allowed for both admin & super_admin
     if (input.action === 'preview_quote') {
       const { supabase } = await requireRoles(['admin', 'super_admin']);
-      const serviceType = typeof input.service_type === 'string' ? input.service_type : '';
+      const rawServiceType = typeof input.service_type === 'string' ? input.service_type.trim().toLowerCase() : '';
+      const serviceType = SERVICE_TYPE_ALIASES[rawServiceType] ?? '';
       const categoryId = optionalUuid(input.category_id);
       const currency = typeof input.currency === 'string' ? input.currency.toUpperCase() : 'LKR';
       const days = Number(input.days ?? 1);

@@ -402,11 +402,37 @@ export async function POST(request: Request) {
         );
       }
 
+      const rawDistanceKm =
+        input.distance_km === undefined || input.distance_km === null || input.distance_km === ''
+          ? null
+          : Number(input.distance_km);
+      const distanceKm =
+        rawDistanceKm !== null && Number.isFinite(rawDistanceKm) && rawDistanceKm >= 0 && rawDistanceKm <= 50000
+          ? Math.round(rawDistanceKm * 100) / 100
+          : null;
+
+      const estimatedDuration =
+        typeof input.estimated_duration === 'string' && input.estimated_duration.trim()
+          ? input.estimated_duration.trim().slice(0, 60)
+          : null;
+
+      const rawDays =
+        input.days === undefined || input.days === null || input.days === ''
+          ? null
+          : Number(input.days);
+      const manualDays =
+        rawDays !== null && Number.isFinite(rawDays) && rawDays >= 1 && rawDays <= 365
+          ? Math.round(rawDays * 100) / 100
+          : null;
+
       const noteSegments = [
         `Booking title: ${resolvedService.title}`,
         `Booking source: ${bookingSource}`,
         ...(customerCountry ? [`Country: ${customerCountry}`] : []),
         ...(flightNumber ? [`Flight No: ${flightNumber}`] : []),
+        ...(distanceKm && distanceKm > 0
+          ? [`Route distance: ${distanceKm} km${estimatedDuration ? ` (${estimatedDuration})` : ''}`]
+          : []),
         ...(specialNotes ? [`Notes: ${specialNotes}`] : []),
       ];
       const combinedCustomerNotes = noteSegments.join('\n').slice(0, 1000);
@@ -424,6 +450,10 @@ export async function POST(request: Request) {
           planned_end_at: plannedEndIso,
           flight_number: flightNumber || null,
           trip_notes: specialNotes ? specialNotes.slice(0, 950) : null,
+          ...(distanceKm !== null ? { distance_km: distanceKm } : {}),
+          ...(manualDays !== null ? { days: manualDays } : {}),
+          ...(estimatedDuration !== null ? { estimated_duration: estimatedDuration } : {}),
+          ...(agreedAmount !== null ? { estimated_quote_total: agreedAmount } : {}),
         },
       ];
 

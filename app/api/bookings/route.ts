@@ -6,13 +6,17 @@ import { enforceGuestRateLimit } from '@/lib/server/rate-limit';
 import { createServiceClient } from '@/lib/server/service-client';
 
 const MAX_BODY_BYTES = 16 * 1024;
-const SERVICE_TYPES = new Set([
-  'airport_transfer',
-  'day_trip',
-  'round_tour',
-  'vehicle_hire',
-  'custom',
-]);
+const SERVICE_TYPE_ALIASES: Record<string, string> = {
+  airport_transfer: 'airport_transfer',
+  airport_pickup: 'airport_transfer',
+  airport_drop: 'airport_transfer',
+  day_trip: 'day_trip',
+  round_tour: 'round_tour',
+  chauffeur_tour: 'round_tour',
+  vehicle_hire: 'vehicle_hire',
+  point_to_point: 'vehicle_hire',
+  custom: 'custom',
+};
 const JOURNEY_TYPES = new Set(['one_way', 'return', 'multi_leg']);
 
 type BookingLeg = {
@@ -24,6 +28,10 @@ type BookingLeg = {
   flight_number: string | null;
   flight_arrival_at: string | null;
   trip_notes: string | null;
+  distance_km?: number | null;
+  days?: number | null;
+  estimated_duration?: string | null;
+  estimated_quote_total?: number | null;
 };
 
 class RequestError extends Error {
@@ -110,6 +118,7 @@ function validateBody(value: unknown) {
     'return_date', 'return_time', 'end_date', 'end_time', 'flight_number',
     'flight_arrival_date', 'flight_arrival_time', 'passengers', 'luggage', 'currency',
     'notes', 'promo_code', 'idempotency_key', 'legs',
+    'distance_km', 'estimated_duration', 'days', 'estimated_quote_total',
   ]);
   if (Object.keys(body).some((key) => !allowed.has(key))) {
     throw new RequestError('Booking details contain unsupported fields.', 400);
@@ -118,7 +127,8 @@ function validateBody(value: unknown) {
   const name = requiredText(body, 'name', 120);
   const email = requiredText(body, 'email', 254).toLowerCase();
   const phone = requiredText(body, 'phone', 30);
-  const serviceType = requiredText(body, 'service_type', 40);
+  const rawServiceType = requiredText(body, 'service_type', 40).toLowerCase();
+  const serviceType = SERVICE_TYPE_ALIASES[rawServiceType] ?? '';
   const vehicleType = requiredText(body, 'vehicle_type', 40).toLowerCase();
   const journeyType = body.journey_type === undefined ? 'one_way' : requiredText(body, 'journey_type', 20);
   const isMultiLeg = journeyType === 'multi_leg';
@@ -137,13 +147,43 @@ function validateBody(value: unknown) {
   const passengers = Number(body.passengers);
   const luggage = body.luggage === undefined ? 0 : Number(body.luggage);
 
+  const rawDistanceKm = body.distance_km === undefined || body.distance_km === null || body.distance_km === ''
+    ? null
+    : Number(body.distance_km);
+  if (rawDistanceKm !== null && (!Number.isFinite(rawDistanceKm) || rawDistanceKm < 0 || rawDistanceKm > 50000)) {
+    throw new RequestError('Route distance must be a valid non-negative number.', 400);
+  }
+  const distanceKm = rawDistanceKm !== null ? Math.round(rawDistanceKm * 100) / 100 : null;
+
+  const rawDays = body.days === undefined || body.days === null || body.days === ''
+    ? null
+    : Number(body.days);
+  if (rawDays !== null && (!Number.isFinite(rawDays) || rawDays < 1 || rawDays > 365)) {
+    throw new RequestError('Number of days must be between 1 and 365.', 400);
+  }
+  const days = rawDays !== null ? Math.round(rawDays * 100) / 100 : null;
+
+  const estimatedDuration =
+    typeof body.estimated_duration === 'string' && body.estimated_duration.trim()
+      ? body.estimated_duration.trim().slice(0, 60)
+      : null;
+
+  const rawEstimatedQuote =
+    body.estimated_quote_total === undefined || body.estimated_quote_total === null || body.estimated_quote_total === ''
+      ? null
+      : Number(body.estimated_quote_total);
+  if (rawEstimatedQuote !== null && (!Number.isFinite(rawEstimatedQuote) || rawEstimatedQuote < 0 || rawEstimatedQuote > 100000000)) {
+    throw new RequestError('Estimated quote total is invalid.', 400);
+  }
+  const estimatedQuoteTotal = rawEstimatedQuote !== null ? Math.round(rawEstimatedQuote * 100) / 100 : null;
+
   if (name.length < 2) throw new RequestError('Enter a valid name.', 400);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new RequestError('Enter a valid email address.', 400);
   const phoneDigits = phone.replace(/\D/g, '').length;
   if (!/^\+?[0-9\s()-]+$/.test(phone) || phoneDigits < 7 || phoneDigits > 15) {
     throw new RequestError('Enter a valid phone number.', 400);
   }
-  if (!SERVICE_TYPES.has(serviceType)) throw new RequestError('Choose a supported service.', 400);
+  if (!serviceType) throw new RequestError('Choose a supported service.', 400);
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(vehicleType)) throw new RequestError('Choose a supported vehicle.', 400);
   if (!JOURNEY_TYPES.has(journeyType)) throw new RequestError('Choose a supported journey type.', 400);
   if (!['LKR', 'USD'].includes(currency)) throw new RequestError('Choose LKR or USD.', 400);
@@ -257,6 +297,10 @@ function validateBody(value: unknown) {
       flight_number: flightNumber,
       flight_arrival_at: flightArrivalAt,
       trip_notes: notes || null,
+      ...(distanceKm !== null ? { distance_km: distanceKm } : {}),
+      ...(days !== null ? { days } : {}),
+      ...(estimatedDuration !== null ? { estimated_duration: estimatedDuration } : {}),
+      ...(estimatedQuoteTotal !== null ? { estimated_quote_total: estimatedQuoteTotal } : {}),
     }];
     } else {
     const returnDate = requiredText(body, 'return_date', 10);
@@ -270,11 +314,16 @@ function validateBody(value: unknown) {
             sequence_no: 1, pickup_location: pickupLocation, dropoff_location: dropoffLocation,
             pickup_at: pickupAt, planned_end_at: returnPickupAt, flight_number: flightNumber,
             flight_arrival_at: flightArrivalAt, trip_notes: notes || null,
+            ...(distanceKm !== null ? { distance_km: distanceKm } : {}),
+            ...(days !== null ? { days } : {}),
+            ...(estimatedDuration !== null ? { estimated_duration: estimatedDuration } : {}),
+            ...(estimatedQuoteTotal !== null ? { estimated_quote_total: estimatedQuoteTotal } : {}),
           },
           {
             sequence_no: 2, pickup_location: dropoffLocation, dropoff_location: pickupLocation,
             pickup_at: returnPickupAt, planned_end_at: endAt, flight_number: null,
             flight_arrival_at: null, trip_notes: notes || null,
+            ...(distanceKm !== null ? { distance_km: distanceKm } : {}),
           },
         ];
     }

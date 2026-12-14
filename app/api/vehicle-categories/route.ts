@@ -5,8 +5,9 @@ export async function GET() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('vehicle_categories')
-    .select('code, display_name, max_passengers, max_luggage')
+    .select('id, code, display_name, max_passengers, max_luggage')
     .eq('is_active', true)
+    .order('max_passengers', { ascending: true })
     .order('display_name');
 
   if (error) {
