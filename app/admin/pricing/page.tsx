@@ -488,6 +488,27 @@ export default function PricingPage() {
     event.preventDefault();
     setError('');
     setNotice('');
+
+    const trimmedName = packageForm.name.trim();
+    const cleanedCode = (
+      packageForm.code.trim() ||
+      `${trimmedName}-${packageForm.currency}`
+    )
+      .toUpperCase()
+      .replace(/[^A-Za-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60);
+
+    if (trimmedName.length < 2 || trimmedName.length > 120) {
+      setError('Package name must be between 2 and 120 characters.');
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]{2,60}$/.test(cleanedCode)) {
+      setError(
+        'Package code must be 2–60 characters using only letters, numbers, hyphens, or underscores.'
+      );
+      return;
+    }
     if (
       packageForm.valid_from &&
       packageForm.valid_until &&
@@ -504,11 +525,11 @@ export default function PricingPage() {
         body: JSON.stringify({
           action: 'save_package',
           package_id: packageForm.package_id || null,
-          code: packageForm.code.trim(),
-          name: packageForm.name.trim(),
+          code: cleanedCode,
+          name: trimmedName,
           service_type: packageForm.service_type,
           currency: packageForm.currency,
-          is_active: packageForm.is_active,
+          is_active: Boolean(packageForm.is_active),
           valid_from: packageForm.valid_from ? new Date(packageForm.valid_from).toISOString() : null,
           valid_until: packageForm.valid_until
             ? new Date(packageForm.valid_until).toISOString()
@@ -1377,6 +1398,24 @@ export default function PricingPage() {
             </div>
 
             <form onSubmit={(e) => void submitPackage(e)} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+              {notice && (
+                <div
+                  aria-live="polite"
+                  className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{notice}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
                   {packageForm.package_id ? 'Edit Package' : 'Create New Package'}
@@ -1405,14 +1444,17 @@ export default function PricingPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-bold text-slate-700">
-                  Package Code *
+                  Package Code <span className="font-normal text-slate-400">(Auto-generated if blank)</span>
                   <input
-                    required
-                    pattern="[A-Za-z0-9_-]{2,60}"
                     value={packageForm.code}
-                    onChange={(e) => setPackageForm({ ...packageForm, code: e.target.value })}
+                    onChange={(e) =>
+                      setPackageForm({
+                        ...packageForm,
+                        code: e.target.value.replace(/\s+/g, '-').toUpperCase(),
+                      })
+                    }
                     placeholder="e.g. AIRPORT-USD-2026"
-                    className="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-900"
+                    className="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-mono text-slate-900"
                   />
                 </label>
                 <label className="block text-xs font-bold text-slate-700">

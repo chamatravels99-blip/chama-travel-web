@@ -114,30 +114,85 @@ export async function POST(request: Request) {
 
     if (input.action === 'save_package') {
       const packageId = optionalUuid(input.package_id);
-      const code = typeof input.code === 'string' ? input.code.trim() : '';
-      const name = typeof input.name === 'string' ? input.name.trim() : '';
-      const serviceType = typeof input.service_type === 'string' ? input.service_type : '';
-      const currency = typeof input.currency === 'string' ? input.currency.toUpperCase() : '';
-      if (
-        packageId === undefined ||
-        !/^[A-Za-z0-9_-]{2,60}$/.test(code) ||
-        name.length < 2 ||
-        name.length > 120 ||
-        !SERVICE_TYPES.has(serviceType) ||
-        !['LKR', 'USD'].includes(currency) ||
-        typeof input.is_active !== 'boolean'
-      ) {
-        return NextResponse.json({ success: false, error: 'Pricing package details are invalid.' }, { status: 400 });
+      const name = typeof input.name === 'string'
+        ? input.name.trim()
+        : typeof input.package_name === 'string'
+          ? input.package_name.trim()
+          : '';
+      const rawCode = typeof input.code === 'string' ? input.code.trim() : '';
+      const normalizedCode = (
+        rawCode ||
+        name
+          .toUpperCase()
+          .replace(/[^A-Za-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60)
+      ).replace(/\s+/g, '-');
+      const rawServiceType =
+        typeof input.service_type === 'string' ? input.service_type.trim().toLowerCase() : '';
+      const serviceType = SERVICE_TYPE_ALIASES[rawServiceType] ?? '';
+      const currency =
+        typeof input.currency === 'string' ? input.currency.trim().toUpperCase() : '';
+      const isActive = input.is_active === undefined ? true : Boolean(input.is_active);
+      const validFrom =
+        typeof input.valid_from === 'string' && input.valid_from.trim()
+          ? input.valid_from.trim()
+          : null;
+      const validUntil =
+        typeof input.valid_until === 'string' && input.valid_until.trim()
+          ? input.valid_until.trim()
+          : null;
+
+      if (packageId === undefined) {
+        return NextResponse.json(
+          { success: false, error: 'Pricing package ID is invalid.' },
+          { status: 400 }
+        );
       }
+      if (!/^[A-Za-z0-9_-]{2,60}$/.test(normalizedCode)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Package code must be 2–60 characters using only letters, numbers, hyphens, or underscores.',
+          },
+          { status: 400 }
+        );
+      }
+      if (name.length < 2 || name.length > 120) {
+        return NextResponse.json(
+          { success: false, error: 'Package name must be between 2 and 120 characters.' },
+          { status: 400 }
+        );
+      }
+      if (!serviceType || !SERVICE_TYPES.has(serviceType)) {
+        return NextResponse.json(
+          { success: false, error: 'Choose a valid service type for this pricing package.' },
+          { status: 400 }
+        );
+      }
+      if (!['LKR', 'USD'].includes(currency)) {
+        return NextResponse.json(
+          { success: false, error: 'Choose either LKR or USD as the package currency.' },
+          { status: 400 }
+        );
+      }
+      if (validFrom && validUntil && Date.parse(validUntil) <= Date.parse(validFrom)) {
+        return NextResponse.json(
+          { success: false, error: 'Valid Until date must be after Valid From date.' },
+          { status: 400 }
+        );
+      }
+
       const { data, error } = await supabase.rpc('save_pricing_package', {
         p_package_id: packageId,
-        p_code: code,
+        p_code: normalizedCode,
         p_name: name,
         p_service_type: serviceType,
         p_currency: currency,
-        p_is_active: input.is_active,
-        p_valid_from: typeof input.valid_from === 'string' && input.valid_from ? input.valid_from : null,
-        p_valid_until: typeof input.valid_until === 'string' && input.valid_until ? input.valid_until : null,
+        p_is_active: isActive,
+        p_valid_from: validFrom,
+        p_valid_until: validUntil,
       });
       if (error) {
         console.error('Pricing package update failed.', error.code, error.message);
