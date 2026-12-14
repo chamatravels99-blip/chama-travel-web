@@ -1,8 +1,12 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import Destinations from "./components/Destinations";
+import Destinations, {
+  fallbackHomeDestinations,
+  type HomeDestinationItem,
+} from "./components/Destinations";
 import Footer from "./components/Footer";
+import RegionExplorer from "./components/RegionExplorer";
 import ScrollReveal from "./components/ScrollReveal";
 import TourModal from "./tours/components/TourModal";
 import ToursNavbar from "./tours/components/ToursNavbar";
@@ -23,6 +27,38 @@ import { buildWhatsAppUrl } from "@/lib/site-settings";
 import { usePublicSiteSettings } from "@/lib/use-public-site-settings";
 
 const fallbackFeaturedTours: Tour[] = toursData.slice(0, 3);
+
+type PublicDestinationRow = {
+  id: string;
+  name: string;
+  slug: string;
+  region: string | null;
+  tagline: string | null;
+  description: string | null;
+  image_url: string;
+  highlights?: string[] | null;
+  best_time?: string | null;
+  travel_duration?: string | null;
+  is_featured_home?: boolean;
+};
+
+function mapDestinationRow(row: PublicDestinationRow): HomeDestinationItem {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    region: row.region,
+    tagline: row.tagline,
+    description:
+      row.description ||
+      row.tagline ||
+      `Discover iconic sights, culture, and scenic landscapes in ${row.name}.`,
+    image: row.image_url,
+    highlights: Array.isArray(row.highlights) ? row.highlights : null,
+    best_time: row.best_time ?? null,
+    travel_duration: row.travel_duration ?? null,
+  };
+}
 
 const customerReviews = [
   {
@@ -72,9 +108,16 @@ export default function Home() {
   const whatsappNumber = siteSettings.whatsapp_number;
   const activeTripAdvisorUrl = siteSettings.tripadvisor_url || tripAdvisorUrl;
   const activeGoogleMapsUrl = siteSettings.google_review_url || googleMapsUrl;
+  const [allTours, setAllTours] = useState<Tour[]>(toursData);
   const [featuredTours, setFeaturedTours] = useState<Tour[]>(
     fallbackFeaturedTours,
   );
+  const [allDestinations, setAllDestinations] = useState<HomeDestinationItem[]>(
+    fallbackHomeDestinations,
+  );
+  const [featuredDestinations, setFeaturedDestinations] = useState<
+    HomeDestinationItem[]
+  >(fallbackHomeDestinations);
   const [homeGalleryPhotos, setHomeGalleryPhotos] = useState<
     GalleryPhotoRecord[]
   >(FALLBACK_HOME_GALLERY_PHOTOS);
@@ -94,11 +137,13 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     async function loadHomeContent() {
-      const [toursRes, galleryRes, activitiesRes] = await Promise.allSettled([
-        fetch("/api/tour-packages?featured=true", { cache: "no-store" }),
-        fetch("/api/gallery?featured=true", { cache: "no-store" }),
-        fetch("/api/activities?featured=true", { cache: "no-store" }),
-      ]);
+      const [toursRes, destinationsRes, galleryRes, activitiesRes] =
+        await Promise.allSettled([
+          fetch("/api/tour-packages", { cache: "no-store" }),
+          fetch("/api/destinations", { cache: "no-store" }),
+          fetch("/api/gallery?featured=true", { cache: "no-store" }),
+          fetch("/api/activities?featured=true", { cache: "no-store" }),
+        ]);
 
       if (toursRes.status === "fulfilled" && toursRes.value.ok) {
         try {
@@ -107,7 +152,35 @@ export default function Home() {
             data?: PublicTourPackageRow[];
           };
           if (!cancelled && result.success && Array.isArray(result.data) && result.data.length > 0) {
-            setFeaturedTours(result.data.map(mapRowToTour));
+            const mappedAllTours = result.data.map(mapRowToTour);
+            setAllTours(mappedAllTours);
+            const featuredRows = result.data.filter((row) => row.is_featured_home);
+            setFeaturedTours(
+              featuredRows.length > 0
+                ? featuredRows.map(mapRowToTour)
+                : mappedAllTours.slice(0, 3),
+            );
+          }
+        } catch {
+          // Keep graceful static fallback
+        }
+      }
+
+      if (destinationsRes.status === "fulfilled" && destinationsRes.value.ok) {
+        try {
+          const result = (await destinationsRes.value.json()) as {
+            success?: boolean;
+            data?: PublicDestinationRow[];
+          };
+          if (!cancelled && result.success && Array.isArray(result.data) && result.data.length > 0) {
+            const mappedAllDestinations = result.data.map(mapDestinationRow);
+            setAllDestinations(mappedAllDestinations);
+            const featuredRows = result.data.filter((row) => row.is_featured_home);
+            setFeaturedDestinations(
+              featuredRows.length > 0
+                ? featuredRows.map(mapDestinationRow)
+                : mappedAllDestinations,
+            );
           }
         } catch {
           // Keep graceful static fallback
@@ -488,12 +561,19 @@ export default function Home() {
       </section>
 
       {/* ================= DESTINATIONS ================= */}
-      <Destinations />
+      <Destinations items={featuredDestinations} />
+
+      {/* ================= EXPLORE BY REGION ================= */}
+      <RegionExplorer
+        destinations={allDestinations}
+        tours={allTours}
+        onSelectTour={setSelectedTour}
+      />
 
       {/* ================= TOURS ================= */}
       <section
         id="tours"
-        className="bg-[radial-gradient(ellipse_at_top,rgba(219,234,254,0.4),transparent_68%)] px-6 py-20 lg:px-8"
+        className="bg-slate-50/70 bg-[radial-gradient(ellipse_at_top,rgba(219,234,254,0.45),transparent_68%)] px-6 py-20 lg:px-8"
       >
         <div className="mx-auto grid max-w-7xl md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[auto_auto]">
           <ScrollReveal variant="fade-up" className="md:col-start-1 md:row-start-1">
