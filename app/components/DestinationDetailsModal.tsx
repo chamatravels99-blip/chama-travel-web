@@ -106,7 +106,7 @@ export default function DestinationDetailsModal({
         <div className="relative aspect-[16/9] min-h-[200px] w-full shrink-0 overflow-hidden bg-slate-900 sm:min-h-[250px]">
           <Image
             src={destination.image}
-            alt={destination.name}
+            alt={`${destination.name}${destination.region ? `, ${destination.region}` : ""} — Sri Lanka travel destination`}
             fill
             priority
             unoptimized={!isOptimizableImageUrl(destination.image)}

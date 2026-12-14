@@ -1006,7 +1006,7 @@ export default function Home() {
                   >
                     <Image
                       src={photo.image_url}
-                      alt={photo.alt_text}
+                      alt={photo.alt_text || "Sri Lanka travel photography by Chama Travels"}
                       width={1000}
                       height={750}
                       unoptimized={!isOptimizableImageUrl(photo.image_url)}
@@ -1074,7 +1074,7 @@ export default function Home() {
 
               <Image
                 src={homeGalleryPhotos[activeGalleryIndex].image_url}
-                alt={homeGalleryPhotos[activeGalleryIndex].alt_text}
+                alt={homeGalleryPhotos[activeGalleryIndex].alt_text || "Sri Lanka travel photo by Chama Travels"}
                 width={1600}
                 height={1200}
                 unoptimized={

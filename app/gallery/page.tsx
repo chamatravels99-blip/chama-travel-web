@@ -140,7 +140,7 @@ export default function GalleryPage() {
                 <div className="h-72 w-full overflow-hidden">
                   <Image
                     src={photo.image_url}
-                    alt={photo.alt_text}
+                    alt={photo.alt_text || "Sri Lanka travel photography by Chama Travels"}
                     width={800}
                     height={600}
                     unoptimized={!isOptimizableImageUrl(photo.image_url)}
@@ -204,7 +204,7 @@ export default function GalleryPage() {
 
             <Image
               src={visiblePhotos[activeGalleryIndex].image_url}
-              alt={visiblePhotos[activeGalleryIndex].alt_text}
+              alt={visiblePhotos[activeGalleryIndex].alt_text || "Sri Lanka travel photo by Chama Travels"}
               width={1200}
               height={900}
               unoptimized={!isOptimizableImageUrl(visiblePhotos[activeGalleryIndex].image_url)}

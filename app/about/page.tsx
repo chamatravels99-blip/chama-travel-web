@@ -247,7 +247,7 @@ export default function AboutPage() {
           <div className="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-2xl shadow-2xl">
             <Image
               src={galleryImages[selectedIndex]}
-              alt={`Expanded view ${selectedIndex + 1}`}
+              alt={`Chama Travels Sri Lanka private tour memory ${selectedIndex + 1}`}
               width={1200}
               height={900}
               className="max-h-[85vh] max-w-[90vw] object-contain rounded-2xl transition duration-300"

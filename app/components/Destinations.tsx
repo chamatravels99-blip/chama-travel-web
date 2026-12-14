@@ -398,7 +398,7 @@ export default function Destinations({ items }: DestinationsProps) {
                 >
                   <Image
                     src={destination.image}
-                    alt={destination.name}
+                    alt={`${destination.name}${destination.region ? `, ${destination.region}` : ""} — Sri Lanka travel destination`}
                     fill
                     unoptimized={!isOptimizableImageUrl(destination.image)}
                     sizes="(max-width: 767px) 88vw, 33vw"

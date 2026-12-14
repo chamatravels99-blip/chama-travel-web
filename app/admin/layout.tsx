@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AuthorizationError, getAuthenticatedContext } from '@/lib/server/authorization';
 import SupabaseRuntimeConfig from '@/app/components/SupabaseRuntimeConfig';
 import AdminShell from '@/app/admin/components/AdminShell';
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function AdminLayout({
   children,

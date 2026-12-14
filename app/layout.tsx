@@ -13,22 +13,78 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://chamatravels.com";
+const DEFAULT_TITLE =
+  "Chama Travel & Tours Sri Lanka | Private Tours, Chauffeur Guides & Airport Transfers";
+const DEFAULT_DESCRIPTION =
+  "Explore Sri Lanka with Chama Travel & Tours. Private customizable round tours, experienced English-speaking chauffeur guides, Bandaranaike airport transfers, wildlife safaris, and air-conditioned car & van rentals with transparent pricing.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://chamatravels.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Chama Travels | Sri Lanka Tours & Private Transport",
-    template: "%s | Chama Travels",
+    default: DEFAULT_TITLE,
+    template: "%s | Chama Travel & Tours Sri Lanka",
   },
-  description:
-    "Sri Lanka tours, private transport, airport transfers and vehicle hire.",
+  description: DEFAULT_DESCRIPTION,
+  keywords: [
+    "Sri Lanka private tours",
+    "Sri Lanka chauffeur guide",
+    "Bandaranaike airport transfer",
+    "Sri Lanka round tours",
+    "Chama Travels",
+    "Sri Lanka car and van rental",
+    "Sri Lanka wildlife safari",
+    "custom Sri Lanka itinerary",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     type: "website",
-    url: "https://chamatravels.com",
-    siteName: "Chama Travels",
-    title: "Chama Travels | Sri Lanka Tours & Private Transport",
-    description:
-      "Sri Lanka tours, private transport, airport transfers and vehicle hire.",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "Chama Travel & Tours",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: "/images/beach.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Scenic Sri Lanka tropical coastline with Chama Travel & Tours",
+      },
+    ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: ["/images/beach.jpg"],
+  },
+};
+
+const travelAgencyJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "TravelAgency",
+  name: "Chama Travel & Tours",
+  url: SITE_URL,
+  image: `${SITE_URL}/images/beach.jpg`,
+  description: DEFAULT_DESCRIPTION,
+  areaServed: {
+    "@type": "Country",
+    name: "Sri Lanka",
+  },
+  serviceType: [
+    "Private Tours",
+    "Airport Transfers",
+    "Chauffeur-Driven Vehicle Rentals",
+    "Wildlife Safaris",
+  ],
+  priceRange: "$$",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -37,7 +93,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}
+      <body className="min-h-full flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(travelAgencyJsonLd),
+          }}
+        />
+        {children}
         <ScrollToTop />
       </body>
     </html>

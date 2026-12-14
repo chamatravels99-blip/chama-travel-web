@@ -7,9 +7,19 @@ import { getServerSiteSettings } from '@/lib/server/site-settings';
 import { buildWhatsAppUrl } from '@/lib/site-settings';
 
 export const metadata: Metadata = {
-  title: 'Book a Transfer',
+  title: 'Book Your Sri Lanka Tour or Airport Transfer Online',
   description:
-    'Request an airport transfer, private vehicle or Sri Lanka tour with Chama Travels.',
+    'Reserve your Bandaranaike airport transfer, private chauffeur-driven car or van, or custom Sri Lanka round tour online with Chama Travel & Tours.',
+  alternates: {
+    canonical: '/booking',
+  },
+  openGraph: {
+    title: 'Book Your Sri Lanka Tour or Airport Transfer Online | Chama Travel & Tours',
+    description:
+      'Request an airport pickup, private vehicle rental, or custom Sri Lanka tour package online with transparent pricing.',
+    url: '/booking',
+    images: ['/images/beach.jpg'],
+  },
 };
 
 type BookingSearchParams = Record<string, string | string[] | undefined>;
