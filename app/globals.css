@@ -483,16 +483,30 @@ footer a:hover {
   will-change: transform;
 }
 
+@keyframes heroTitleReveal {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .animate-hero-badge {
-  animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+  opacity: 1;
+  animation: heroTitleReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
 }
 
 .animate-hero-title {
-  animation: fadeInUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  opacity: 1;
+  animation: heroTitleReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
 }
 
 .animate-hero-subtitle {
-  animation: fadeInUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+  opacity: 1;
+  animation: heroTitleReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
 }
 
 .animate-hero-tags {

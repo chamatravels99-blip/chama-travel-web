@@ -201,7 +201,7 @@ export default function Footer() {
               partner.
             </p>
             {siteSettings.registration_number && (
-              <p className="mt-2 text-xs text-zinc-500">
+              <p className="mt-2 text-xs text-zinc-400">
                 Reg No: {siteSettings.registration_number}
               </p>
             )}
@@ -299,10 +299,10 @@ export default function Footer() {
                     <path d="M9 8.5c.3-.5.7-.4 1-.1l1.1 1.5c.2.3.1.6-.2.9l-.6.6c.5 1 1.4 1.9 2.4 2.4l.6-.6c.3-.3.6-.4.9-.2l1.5 1.1c.3.3.4.7-.1 1-1 .7-2.1.8-3.4.2-2.1-1-3.8-2.7-4.8-4.8-.6-1.3-.5-2.4.2-3.4Z" />
                   </svg>
                 </span>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col items-start gap-3">
                   <a
                     href={telHref}
-                    className="transition hover:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="inline-flex items-center py-1.5 transition hover:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     {siteSettings.primary_phone}
                   </a>
@@ -310,7 +310,7 @@ export default function Footer() {
                     href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-zinc-500 transition hover:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="inline-flex items-center py-1.5 text-xs text-zinc-400 transition hover:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     WhatsApp
                   </a>
@@ -346,9 +346,9 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-14 border-t border-zinc-800 pt-7 text-center text-xs text-zinc-500 sm:flex sm:items-center sm:justify-between sm:text-left">
+        <div className="mt-14 border-t border-zinc-800 pt-7 text-center text-xs text-zinc-400 sm:flex sm:items-center sm:justify-between sm:text-left">
           <p>© {new Date().getFullYear()} Chama Travels. All rights reserved.</p>
-          <p className="mt-2 text-zinc-500 sm:mt-0">Sri Lanka</p>
+          <p className="mt-2 text-zinc-400 sm:mt-0">Sri Lanka</p>
         </div>
       </div>
     </footer>

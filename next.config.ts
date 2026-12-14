@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   transpilePackages: ["@supabase/ssr", "@supabase/supabase-js"],
   images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 31536000,
+    qualities: [75, 80],
     remotePatterns: [
       {
         protocol: "https",

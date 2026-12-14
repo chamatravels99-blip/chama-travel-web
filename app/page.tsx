@@ -249,9 +249,20 @@ export default function Home() {
       {/* ================= HERO ================= */}
       {/* LIGHT DESIGN HERO BANNER */}
       <section id="home" className="relative flex min-h-[60vh] sm:min-h-[70vh] items-center justify-center overflow-hidden pt-28 pb-16">
-        <div
-          className="absolute inset-0 bg-cover bg-center animate-hero-bg"
-          style={{ backgroundImage: `url("${siteSettings.hero_image_url.replace(/"/g, '\\"')}")` }}
+        <Image
+          src={siteSettings.hero_image_url || "/images/beach.jpg"}
+          alt="Scenic tropical beach in Sri Lanka — Chama Travels"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          unoptimized={
+            !isOptimizableImageUrl(
+              siteSettings.hero_image_url || "/images/beach.jpg",
+            )
+          }
+          className="object-cover object-center animate-hero-bg"
         />
         <div className="absolute inset-0 bg-slate-900/60" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-slate-900/40 to-blue-900/20" />
@@ -388,10 +399,16 @@ export default function Home() {
         aria-labelledby="activities-heading"
         className="relative isolate overflow-hidden bg-white px-6 py-20 lg:px-8"
       >
-        <div
+        <Image
+          src="/images/1307254.jpg"
+          alt=""
           aria-hidden="true"
-           className="absolute inset-0 bg-[url('/images/1307254.jpg')] bg-cover bg-center bg-no-repeat"
-            />
+          fill
+          loading="lazy"
+          sizes="100vw"
+          quality={75}
+          className="pointer-events-none select-none object-cover object-center"
+        />
         <div aria-hidden="true" className="absolute inset-0 bg-white/70" />
 
         <div className="relative z-10 mx-auto grid max-w-7xl gap-8 md:grid-cols-[minmax(0,0.32fr)_minmax(0,0.68fr)] md:items-center lg:gap-12">
@@ -440,8 +457,9 @@ export default function Home() {
                     alt={activity.image_alt || activity.title}
                     width={800}
                     height={500}
+                    loading="lazy"
                     unoptimized={!isOptimizableImageUrl(activity.image_url)}
-                    sizes="(max-width: 767px) 100vw, 34vw"
+                    sizes="(max-width: 767px) 88vw, 33vw"
                     className="h-full w-full object-cover transition duration-500 ease-out motion-reduce:transition-none md:group-hover:scale-[1.04]"
                   />
                 </div>
@@ -458,6 +476,7 @@ export default function Home() {
                     href={whatsappActivityLink(activity.title)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={`Book ${activity.title} via WhatsApp`}
                     className="mt-auto inline-flex self-start pt-5 text-sm font-bold text-blue-700 underline underline-offset-4 transition hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     book now →
@@ -539,18 +558,9 @@ export default function Home() {
                 return (
                   <article
                     key={tour.id || tour.title}
-                    role="button"
-                    tabIndex={0}
                     aria-roledescription="slide"
-                    aria-label={`View itinerary and details for ${tour.title} (${index + 1} of ${featuredTours.length})`}
-                    onClick={() => setSelectedTour(tour)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedTour(tour);
-                      }
-                    }}
-                    className="group flex min-h-[430px] min-w-0 flex-[0_0_100%] cursor-pointer flex-col snap-start overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-md transition-all duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)] md:hover:-translate-y-1.5 md:hover:border-blue-200 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
+                    aria-label={`${tour.title} (${index + 1} of ${featuredTours.length})`}
+                    className="group relative flex min-h-[430px] min-w-0 flex-[0_0_100%] flex-col snap-start overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-md transition-all duration-300 ease-out motion-reduce:transition-none md:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)] md:hover:-translate-y-1.5 md:hover:border-blue-200 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
                   >
                     <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
                       <Image
@@ -559,8 +569,8 @@ export default function Home() {
                         width={1000}
                         height={625}
                         unoptimized={!isOptimizableImageUrl(tour.image)}
-                        loading={index === 0 ? "eager" : "lazy"}
-                        sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                        loading="lazy"
+                        sizes="(max-width: 767px) 88vw, (max-width: 1023px) 50vw, 33vw"
                         className="h-full w-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none md:group-hover:scale-105"
                       />
                       <div
@@ -597,7 +607,6 @@ export default function Home() {
                       {/* Destinations Route Strip */}
                       {routeStops.length > 0 && (
                         <div
-                          aria-label="Destinations covered"
                           className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-blue-700"
                         >
                           {routeStops.map((stop, stopIndex) => (
@@ -629,11 +638,9 @@ export default function Home() {
                       <div className="mt-auto flex items-center gap-2.5 pt-6">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedTour(tour);
-                          }}
-                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-sm"
+                          aria-label={`View itinerary and details for ${tour.title}`}
+                          onClick={() => setSelectedTour(tour)}
+                          className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-sm after:absolute after:inset-0 after:z-10 after:content-['']"
                         >
                           View Itinerary →
                         </button>
@@ -644,9 +651,8 @@ export default function Home() {
                           )}.`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           aria-label={`Enquire about ${tour.title} on WhatsApp`}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:border-[#25D366] hover:bg-[#25D366] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:text-sm"
+                          className="relative z-20 inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:border-[#25D366] hover:bg-[#25D366] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:text-sm"
                         >
                           <svg
                             className="h-4 w-4 fill-current shrink-0"
@@ -699,9 +705,15 @@ export default function Home() {
         id="about"
         className="relative isolate overflow-hidden bg-white px-4 py-20 sm:px-6 lg:px-8"
       >
-        <div
+        <Image
+          src="/images/aboutimage.jpg"
+          alt=""
           aria-hidden="true"
-          className="absolute inset-0 bg-[url('/images/aboutimage.jpg')] bg-cover bg-center"
+          fill
+          loading="lazy"
+          sizes="100vw"
+          quality={75}
+          className="pointer-events-none select-none object-cover object-center"
         />
         <div aria-hidden="true" className="absolute inset-0 bg-white/70" />
 
@@ -839,10 +851,8 @@ export default function Home() {
             <div className="flex items-center gap-4">
               <p className="text-3xl font-extrabold text-zinc-900">5.0</p>
               <div>
-                <p
-                  aria-label="5 out of 5 stars"
-                  className="text-lg tracking-wide text-amber-500"
-                >
+                <p className="text-lg tracking-wide text-amber-500">
+                  <span className="sr-only">5 out of 5 stars</span>
                   <span aria-hidden="true">★★★★★</span>
                 </p>
                 <p className="text-sm text-zinc-600">
@@ -918,10 +928,8 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <p
-                    aria-label="5 out of 5 stars"
-                    className="mt-5 text-sm tracking-wide text-amber-500"
-                  >
+                  <p className="mt-5 text-sm tracking-wide text-amber-500">
+                    <span className="sr-only">5 out of 5 stars</span>
                     <span aria-hidden="true">★★★★★</span>
                   </p>
                   <h4 className="mt-3 text-base font-bold leading-snug text-zinc-900">
@@ -1111,9 +1119,15 @@ export default function Home() {
         id="contact"
         className="relative isolate overflow-hidden px-4 py-20 sm:px-6 lg:px-8"
       >
-        <div
+        <Image
+          src="/images/contactback.jpeg"
+          alt=""
           aria-hidden="true"
-          className="absolute inset-0 bg-[url('/images/contactback.jpeg')] bg-cover bg-center"
+          fill
+          loading="lazy"
+          sizes="100vw"
+          quality={75}
+          className="pointer-events-none select-none object-cover object-center"
         />
         <div
           aria-hidden="true"
@@ -1170,7 +1184,7 @@ export default function Home() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Direct WhatsApp message to Chama Travels"
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 rounded-full border border-white/30 bg-[#25D366] px-4 py-3 text-xs font-bold text-white shadow-xl shadow-green-950/20 backdrop-blur-md transition duration-300 hover:scale-105 hover:bg-[#20bd5a] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-green-400 sm:text-sm"
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 rounded-full border border-white/30 bg-emerald-700 px-4 py-3 text-xs font-bold text-white shadow-xl shadow-emerald-950/20 backdrop-blur-md transition duration-300 hover:scale-105 hover:bg-emerald-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-400 sm:text-sm"
       >
         <svg
           className="h-5 w-5 fill-current"
