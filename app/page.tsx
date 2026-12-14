@@ -1,12 +1,8 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import Destinations, {
-  fallbackHomeDestinations,
-  type HomeDestinationItem,
-} from "./components/Destinations";
+import Destinations from "./components/Destinations";
 import Footer from "./components/Footer";
-import RegionExplorer from "./components/RegionExplorer";
 import ScrollReveal from "./components/ScrollReveal";
 import TourModal from "./tours/components/TourModal";
 import ToursNavbar from "./tours/components/ToursNavbar";
@@ -27,38 +23,6 @@ import { buildWhatsAppUrl } from "@/lib/site-settings";
 import { usePublicSiteSettings } from "@/lib/use-public-site-settings";
 
 const fallbackFeaturedTours: Tour[] = toursData.slice(0, 3);
-
-type PublicDestinationRow = {
-  id: string;
-  name: string;
-  slug: string;
-  region: string | null;
-  tagline: string | null;
-  description: string | null;
-  image_url: string;
-  highlights?: string[] | null;
-  best_time?: string | null;
-  travel_duration?: string | null;
-  is_featured_home?: boolean;
-};
-
-function mapDestinationRow(row: PublicDestinationRow): HomeDestinationItem {
-  return {
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    region: row.region,
-    tagline: row.tagline,
-    description:
-      row.description ||
-      row.tagline ||
-      `Discover iconic sights, culture, and scenic landscapes in ${row.name}.`,
-    image: row.image_url,
-    highlights: Array.isArray(row.highlights) ? row.highlights : null,
-    best_time: row.best_time ?? null,
-    travel_duration: row.travel_duration ?? null,
-  };
-}
 
 const customerReviews = [
   {
@@ -108,16 +72,9 @@ export default function Home() {
   const whatsappNumber = siteSettings.whatsapp_number;
   const activeTripAdvisorUrl = siteSettings.tripadvisor_url || tripAdvisorUrl;
   const activeGoogleMapsUrl = siteSettings.google_review_url || googleMapsUrl;
-  const [allTours, setAllTours] = useState<Tour[]>(toursData);
   const [featuredTours, setFeaturedTours] = useState<Tour[]>(
     fallbackFeaturedTours,
   );
-  const [allDestinations, setAllDestinations] = useState<HomeDestinationItem[]>(
-    fallbackHomeDestinations,
-  );
-  const [featuredDestinations, setFeaturedDestinations] = useState<
-    HomeDestinationItem[]
-  >(fallbackHomeDestinations);
   const [homeGalleryPhotos, setHomeGalleryPhotos] = useState<
     GalleryPhotoRecord[]
   >(FALLBACK_HOME_GALLERY_PHOTOS);
@@ -137,13 +94,11 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     async function loadHomeContent() {
-      const [toursRes, destinationsRes, galleryRes, activitiesRes] =
-        await Promise.allSettled([
-          fetch("/api/tour-packages", { cache: "no-store" }),
-          fetch("/api/destinations", { cache: "no-store" }),
-          fetch("/api/gallery?featured=true", { cache: "no-store" }),
-          fetch("/api/activities?featured=true", { cache: "no-store" }),
-        ]);
+      const [toursRes, galleryRes, activitiesRes] = await Promise.allSettled([
+        fetch("/api/tour-packages?featured=true", { cache: "no-store" }),
+        fetch("/api/gallery?featured=true", { cache: "no-store" }),
+        fetch("/api/activities?featured=true", { cache: "no-store" }),
+      ]);
 
       if (toursRes.status === "fulfilled" && toursRes.value.ok) {
         try {
@@ -152,35 +107,7 @@ export default function Home() {
             data?: PublicTourPackageRow[];
           };
           if (!cancelled && result.success && Array.isArray(result.data) && result.data.length > 0) {
-            const mappedAllTours = result.data.map(mapRowToTour);
-            setAllTours(mappedAllTours);
-            const featuredRows = result.data.filter((row) => row.is_featured_home);
-            setFeaturedTours(
-              featuredRows.length > 0
-                ? featuredRows.map(mapRowToTour)
-                : mappedAllTours.slice(0, 3),
-            );
-          }
-        } catch {
-          // Keep graceful static fallback
-        }
-      }
-
-      if (destinationsRes.status === "fulfilled" && destinationsRes.value.ok) {
-        try {
-          const result = (await destinationsRes.value.json()) as {
-            success?: boolean;
-            data?: PublicDestinationRow[];
-          };
-          if (!cancelled && result.success && Array.isArray(result.data) && result.data.length > 0) {
-            const mappedAllDestinations = result.data.map(mapDestinationRow);
-            setAllDestinations(mappedAllDestinations);
-            const featuredRows = result.data.filter((row) => row.is_featured_home);
-            setFeaturedDestinations(
-              featuredRows.length > 0
-                ? featuredRows.map(mapDestinationRow)
-                : mappedAllDestinations,
-            );
+            setFeaturedTours(result.data.map(mapRowToTour));
           }
         } catch {
           // Keep graceful static fallback
@@ -561,28 +488,22 @@ export default function Home() {
       </section>
 
       {/* ================= DESTINATIONS ================= */}
-      <Destinations items={featuredDestinations} />
-
-      {/* ================= EXPLORE BY REGION ================= */}
-      <RegionExplorer
-        destinations={allDestinations}
-        tours={allTours}
-        onSelectTour={setSelectedTour}
-      />
+      <Destinations />
 
       {/* ================= TOURS ================= */}
       <section
         id="tours"
-        className="bg-slate-50/70 bg-[radial-gradient(ellipse_at_top,rgba(219,234,254,0.45),transparent_68%)] px-6 py-20 lg:px-8"
+        className="bg-white bg-[radial-gradient(ellipse_at_top,rgba(219,234,254,0.45),transparent_68%)] px-6 py-20 lg:px-8"
       >
         <div className="mx-auto grid max-w-7xl md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[auto_auto]">
           <ScrollReveal variant="fade-up" className="md:col-start-1 md:row-start-1">
             <div className="max-w-2xl">
-              <p className="text-sm font-bold uppercase tracking-[0.25em] text-blue-600">
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/90 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-blue-700 shadow-xs">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-600" />
                 Featured Tours
-              </p>
+              </span>
 
-              <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.5rem]">
                 Explore Our Sri Lanka Tours
               </h2>
             </div>
@@ -604,86 +525,143 @@ export default function Home() {
               }}
               className="flex snap-x snap-mandatory items-stretch gap-6 overflow-x-auto overscroll-x-contain px-1 py-4 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4"
             >
-              {featuredTours.map((tour, index) => (
-                <article
-                  key={tour.id || tour.title}
-                  role="button"
-                  tabIndex={0}
-                  aria-roledescription="slide"
-                  aria-label={`View itinerary and details for ${tour.title} (${index + 1} of ${featuredTours.length})`}
-                  onClick={() => setSelectedTour(tour)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedTour(tour);
-                    }
-                  }}
-                  className="group flex min-h-[410px] min-w-0 flex-[0_0_100%] cursor-pointer flex-col snap-start overflow-hidden rounded-3xl border border-blue-100/80 bg-white/95 shadow-[0_14px_36px_rgba(15,23,42,0.08)] transition duration-300 ease-out motion-reduce:transition-none md:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)] md:hover:-translate-y-1.5 md:hover:border-blue-300 md:hover:shadow-[0_22px_48px_rgba(37,99,235,0.16)]"
-                >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
-                    <Image
-                      src={tour.image}
-                      alt={tour.imageAlt}
-                      width={1000}
-                      height={625}
-                      unoptimized={!isOptimizableImageUrl(tour.image)}
-                      loading={index === 0 ? "eager" : "lazy"}
-                      sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
-                      className="h-full w-full object-cover transition duration-500 ease-out motion-reduce:transition-none md:group-hover:scale-[1.04]"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"
-                    />
-                    {tour.startingPriceUSD > 0 && (
-                      <span className="absolute bottom-3 right-3 rounded-full bg-blue-600/95 px-3 py-1 text-xs font-extrabold text-white shadow-md backdrop-blur-xs">
-                        From ${tour.startingPriceUSD} USD
+              {featuredTours.map((tour, index) => {
+                const routeStops = Array.isArray(tour.routeHighlights)
+                  ? tour.routeHighlights.slice(0, 4)
+                  : [];
+                const priceBadge =
+                  tour.startingPriceUSD > 0
+                    ? `From $${tour.startingPriceUSD} USD`
+                    : tour.startingPriceLKR && tour.startingPriceLKR > 0
+                      ? `From LKR ${tour.startingPriceLKR.toLocaleString()}`
+                      : null;
+
+                return (
+                  <article
+                    key={tour.id || tour.title}
+                    role="button"
+                    tabIndex={0}
+                    aria-roledescription="slide"
+                    aria-label={`View itinerary and details for ${tour.title} (${index + 1} of ${featuredTours.length})`}
+                    onClick={() => setSelectedTour(tour)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedTour(tour);
+                      }
+                    }}
+                    className="group flex min-h-[430px] min-w-0 flex-[0_0_100%] cursor-pointer flex-col snap-start overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-md transition-all duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)] md:hover:-translate-y-1.5 md:hover:border-blue-200 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                      <Image
+                        src={tour.image}
+                        alt={tour.imageAlt}
+                        width={1000}
+                        height={625}
+                        unoptimized={!isOptimizableImageUrl(tour.image)}
+                        loading={index === 0 ? "eager" : "lazy"}
+                        sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none md:group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/10 to-transparent"
+                      />
+
+                      {/* Top-left Category Pill */}
+                      {tour.category && (
+                        <span className="absolute top-3.5 left-3.5 z-10 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
+                          {tour.category}
+                        </span>
+                      )}
+
+                      {/* Bottom-left Duration Badge */}
+                      <span className="absolute bottom-3 left-3.5 z-10 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1 text-xs font-bold text-white shadow-sm">
+                        <span aria-hidden="true">⏱️</span>
+                        {tour.duration}
                       </span>
-                    )}
-                  </div>
 
-                  <div className="flex flex-1 flex-col bg-white/95 p-6 backdrop-blur-sm sm:p-7">
-                    <p className="text-sm font-bold text-blue-700">
-                      {tour.duration}
-                    </p>
-
-                    <h3 className="mt-2 min-h-[3.5rem] text-2xl font-bold leading-tight text-zinc-900 transition-colors group-hover:text-blue-600">
-                      {tour.title}
-                    </h3>
-
-                    {tour.shortDescription && (
-                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-600 sm:text-sm">
-                        {tour.shortDescription}
-                      </p>
-                    )}
-
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedTour(tour);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700"
-                      >
-                        View Details &amp; Itinerary →
-                      </button>
-
-                      <a
-                        href={`https://wa.me/${whatsappNumber}?text=Hello%20Chama%20Travels%2C%20I%20am%20interested%20in%20the%20${encodeURIComponent(
-                          tour.title,
-                        )}.`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-xs font-bold text-blue-700 underline underline-offset-4 transition hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm"
-                      >
-                        Enquire Now →
-                      </a>
+                      {/* Bottom-right Starting Price Badge */}
+                      {priceBadge && (
+                        <span className="absolute bottom-3 right-3.5 z-10 rounded-full bg-blue-600 px-3 py-1 text-xs font-extrabold text-white shadow-md shadow-blue-950/20">
+                          {priceBadge}
+                        </span>
+                      )}
                     </div>
-                  </div>
-                </article>
-              ))}
+
+                    <div className="flex flex-1 flex-col bg-white p-6 sm:p-7">
+                      <h3 className="text-xl font-extrabold leading-snug text-slate-900 transition-colors group-hover:text-blue-600 sm:text-2xl">
+                        {tour.title}
+                      </h3>
+
+                      {/* Destinations Route Strip */}
+                      {routeStops.length > 0 && (
+                        <div
+                          aria-label="Destinations covered"
+                          className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-blue-700"
+                        >
+                          {routeStops.map((stop, stopIndex) => (
+                            <span key={stop} className="inline-flex items-center gap-1.5">
+                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-800">
+                                {stop}
+                              </span>
+                              {stopIndex < routeStops.length - 1 && (
+                                <span aria-hidden="true" className="text-slate-300">
+                                  →
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                          {tour.routeHighlights.length > 4 && (
+                            <span className="text-[11px] font-bold text-slate-500">
+                              +{tour.routeHighlights.length - 4}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {tour.shortDescription && (
+                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                          {tour.shortDescription}
+                        </p>
+                      )}
+
+                      <div className="mt-auto flex items-center gap-2.5 pt-6">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTour(tour);
+                          }}
+                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-sm"
+                        >
+                          View Itinerary →
+                        </button>
+
+                        <a
+                          href={`https://wa.me/${whatsappNumber}?text=Hello%20Chama%20Travels%2C%20I%20am%20interested%20in%20the%20${encodeURIComponent(
+                            tour.title,
+                          )}.`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Enquire about ${tour.title} on WhatsApp`}
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:border-[#25D366] hover:bg-[#25D366] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:text-sm"
+                        >
+                          <svg
+                            className="h-4 w-4 fill-current shrink-0"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                          >
+                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2M12.05 3.67c2.2 0 4.26.86 5.82 2.42a8.21 8.21 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23-1.48 0-2.93-.39-4.19-1.15l-.3-.17-3.12.82.83-3.04-.2-.32a8.19 8.19 0 0 1-1.26-4.38c.01-4.54 3.7-8.24 8.25-8.24m-3.52 3.66c-.16 0-.43.06-.66.31-.22.25-.87.86-.87 2.07 0 1.22.89 2.39 1 2.56.14.17 1.76 2.67 4.25 3.73.59.27 1.05.42 1.41.53.59.19 1.13.16 1.56.1.48-.07 1.46-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.07-.1-.23-.16-.48-.29s-1.47-.72-1.69-.8c-.23-.08-.37-.12-.56.12-.16.25-.64.81-.78.97-.15.17-.29.19-.53.07-.26-.13-1.06-.39-2.02-1.23-.74-.66-1.23-1.47-1.38-1.72-.12-.24-.01-.37.11-.48.11-.11.25-.29.37-.44.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43s-.52-1.24-.73-1.73c-.2-.48-.4-.42-.56-.43-.14 0-.3-.01-.47-.01Z" />
+                          </svg>
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
 
             <p className="sr-only" aria-live="polite">
@@ -693,7 +671,7 @@ export default function Home() {
               type="button"
               aria-label="Previous tour"
               onClick={() => moveTour(-1)}
-              className="absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-blue-200/80 bg-white/90 text-2xl leading-none text-blue-900 shadow-[0_8px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition hover:-translate-y-1 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="absolute -left-2 sm:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-2xl leading-none text-slate-800 shadow-lg shadow-slate-900/10 transition-all duration-200 hover:scale-105 hover:border-blue-300 hover:bg-white hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               ‹
             </button>
@@ -701,7 +679,7 @@ export default function Home() {
               type="button"
               aria-label="Next tour"
               onClick={() => moveTour(1)}
-              className="absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-blue-200/80 bg-white/90 text-2xl leading-none text-blue-900 shadow-[0_8px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition hover:-translate-y-1 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="absolute -right-2 sm:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-2xl leading-none text-slate-800 shadow-lg shadow-slate-900/10 transition-all duration-200 hover:scale-105 hover:border-blue-300 hover:bg-white hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               ›
             </button>

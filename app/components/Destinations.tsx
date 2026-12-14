@@ -206,6 +206,18 @@ function isOptimizableImageUrl(src: string): boolean {
   }
 }
 
+function getCompactBadgeLabel(destination: HomeDestinationItem): string {
+  if (destination.travel_duration) {
+    const concise = destination.travel_duration.split("(")[0].trim();
+    if (concise) return concise;
+  }
+  if (destination.best_time) {
+    const concise = destination.best_time.split("(")[0].trim();
+    if (concise) return concise;
+  }
+  return "Featured";
+}
+
 type DestinationsProps = {
   items?: HomeDestinationItem[];
 };
@@ -341,14 +353,16 @@ export default function Destinations({ items }: DestinationsProps) {
     <section id="destinations" className="bg-slate-50 px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <ScrollReveal variant="fade-up" className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.25em] text-blue-600">
-            Discover
-          </p>
-          <h2 className="mt-3 text-3xl font-extrabold text-zinc-900 sm:text-4xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/90 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-blue-700 shadow-xs">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-600" />
+            Top Destinations
+          </span>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.5rem]">
             Popular Destinations
           </h2>
-          <p className="mt-4 text-base leading-7 text-zinc-600 sm:text-lg">
-            Explore the most beautiful and iconic locations across Sri Lanka.
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+            Explore Sri Lanka&apos;s most iconic heritage sites, misty tea highlands,
+            wildlife sanctuaries, and golden tropical beaches.
           </p>
         </ScrollReveal>
 
@@ -357,60 +371,92 @@ export default function Destinations({ items }: DestinationsProps) {
             ref={carouselRef}
             className="flex snap-x snap-mandatory gap-4 sm:gap-5 lg:gap-6 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 px-1 py-4"
           >
-            {destinations.map((destination) => (
-              <div
-                key={destination.id || destination.name}
-                role="button"
-                tabIndex={0}
-                aria-label={`Explore details for ${destination.name}`}
-                onPointerDown={handleCardPointerDown}
-                onPointerMove={handleCardPointerMove}
-                onPointerUp={handleCardPointerUp}
-                onPointerCancel={handleCardPointerUp}
-                onClick={() => handleCardClick(destination)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setSelectedDestination(destination);
-                  }
-                }}
-                className="group/card relative flex-[0_0_calc(50%-0.5rem)] sm:flex-[0_0_calc(33.333%-0.833rem)] lg:flex-[0_0_calc(20%-1.2rem)] snap-start cursor-pointer select-none overflow-hidden rounded-3xl aspect-[4/5] bg-slate-900 shadow-[0_8px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/15 transition-[transform,box-shadow] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:hover:-translate-y-2 md:hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
-              >
-                <Image
-                  src={destination.image}
-                  alt={destination.name}
-                  fill
-                  unoptimized={!isOptimizableImageUrl(destination.image)}
-                  sizes="(max-width: 767px) 88vw, 33vw"
-                  className="object-cover transition-transform duration-500 ease-out motion-reduce:transition-none md:group-hover/card:scale-105"
-                />
+            {destinations.map((destination) => {
+              const cardHighlights = Array.isArray(destination.highlights)
+                ? destination.highlights.slice(0, 2)
+                : [];
+              const metaPill = getCompactBadgeLabel(destination);
 
-                {/* Crisp dark gradient for text readability (no full-card backdrop blur) */}
+              return (
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"
-                />
+                  key={destination.id || destination.name}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Explore details for ${destination.name}`}
+                  onPointerDown={handleCardPointerDown}
+                  onPointerMove={handleCardPointerMove}
+                  onPointerUp={handleCardPointerUp}
+                  onPointerCancel={handleCardPointerUp}
+                  onClick={() => handleCardClick(destination)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedDestination(destination);
+                    }
+                  }}
+                  className="group/card relative flex-[0_0_82%] sm:flex-[0_0_calc(50%-0.625rem)] lg:flex-[0_0_calc(33.333%-1rem)] xl:flex-[0_0_calc(25%-1.125rem)] snap-start cursor-pointer select-none overflow-hidden rounded-3xl aspect-[4/5] border border-slate-200/80 bg-slate-900 shadow-md transition-all duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:hover:-translate-y-1.5 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
+                >
+                  <Image
+                    src={destination.image}
+                    alt={destination.name}
+                    fill
+                    unoptimized={!isOptimizableImageUrl(destination.image)}
+                    sizes="(max-width: 767px) 88vw, 33vw"
+                    className="object-cover transition-transform duration-700 ease-out motion-reduce:transition-none md:group-hover/card:scale-105"
+                  />
 
-                <div className="absolute bottom-0 left-0 right-0 z-10 p-4 sm:p-5 text-white">
-                  <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white drop-shadow-sm">
-                    {destination.name}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-xs sm:text-sm text-white/90">
-                    {destination.tagline || destination.description}
-                  </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-blue-200 transition-colors group-hover/card:text-white">
-                    Explore Details <span aria-hidden="true">→</span>
-                  </span>
+                  {/* Top floating Region & Duration/Season pills */}
+                  <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2">
+                    <span className="inline-flex max-w-[60%] items-center gap-1 truncate rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
+                      <span aria-hidden="true">📍</span>
+                      <span className="truncate">{destination.region || "Sri Lanka"}</span>
+                    </span>
+                    <span className="shrink-0 rounded-full border border-white/25 bg-slate-950/65 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
+                      {metaPill}
+                    </span>
+                  </div>
+
+                  {/* Clean bottom gradient scrim (no full-card blur) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent"
+                  />
+
+                  <div className="absolute inset-x-0 bottom-0 z-10 p-5 text-white">
+                    <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-sm">
+                      {destination.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs sm:text-sm leading-snug text-slate-100/90">
+                      {destination.tagline || destination.description}
+                    </p>
+
+                    {cardHighlights.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {cardHighlights.map((highlight) => (
+                          <span
+                            key={highlight}
+                            className="max-w-full truncate rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white/95"
+                          >
+                            {highlight}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition-all duration-300 group-hover/card:border-blue-500 group-hover/card:bg-blue-600 group-hover/card:shadow-lg group-hover/card:shadow-blue-600/30">
+                      Explore Details <span aria-hidden="true">→</span>
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <button
             type="button"
             aria-label="Previous destinations"
             onClick={() => scroll(-1)}
-            className="absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/50 bg-white/80 text-2xl text-blue-900 shadow-[0_8px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition hover:-translate-y-1 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="absolute -left-2 sm:-left-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-2xl leading-none text-slate-800 shadow-lg shadow-slate-900/10 transition-all duration-200 hover:scale-105 hover:border-blue-300 hover:bg-white hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             ‹
           </button>
@@ -419,7 +465,7 @@ export default function Destinations({ items }: DestinationsProps) {
             type="button"
             aria-label="Next destinations"
             onClick={() => scroll(1)}
-            className="absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/50 bg-white/80 text-2xl text-blue-900 shadow-[0_8px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition hover:-translate-y-1 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="absolute -right-2 sm:-right-5 top-1/2 -translate-y-1/2 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-2xl leading-none text-slate-800 shadow-lg shadow-slate-900/10 transition-all duration-200 hover:scale-105 hover:border-blue-300 hover:bg-white hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             ›
           </button>
@@ -428,9 +474,9 @@ export default function Destinations({ items }: DestinationsProps) {
         <ScrollReveal variant="fade-up" delay={120} className="mt-8 flex justify-center">
           <Link
             href="/destinations"
-            className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-200 bg-white px-8 py-3 text-sm font-bold text-blue-700 shadow-[0_4px_14px_rgba(0,0,0,0.05)] transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-200 bg-white px-8 py-3 text-sm font-bold text-blue-700 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            explore Destinations →
+            Explore All Destinations →
           </Link>
         </ScrollReveal>
       </div>
