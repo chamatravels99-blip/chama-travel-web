@@ -592,6 +592,15 @@ footer a:hover {
   }
 }
 
+/* Hide scrollbars on horizontal snap carousels while preserving touch/wheel scrolling */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Hide Netlify Badge on Free Plans */
 #netlify-badge,
 iframe[src*="netlify"],

@@ -176,10 +176,10 @@ export default async function BookingPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <PromoOfferBanner />
       <main className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl space-y-6">
+        <div className="mx-auto max-w-7xl space-y-6">
           <header className="text-center sm:text-left">
             <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-blue-700 ring-1 ring-blue-200">
               Online Booking &amp; Instant Distance Estimate

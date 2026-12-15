@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -15,6 +16,8 @@ import {
   Car,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Loader2,
   MapPin,
@@ -205,6 +208,106 @@ function preferredCategoryCode(preference: string, categories: VehicleCategoryOp
   return categories.find((c) => c.code === alias)?.code ?? '';
 }
 
+interface VehicleCardMeta {
+  image: string;
+  badge: string;
+  models: string;
+  acType: string;
+  inclusions: string[];
+}
+
+function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
+  const key = `${cat.code} ${cat.display_name}`.toLowerCase();
+
+  if (key.includes('mini_bus') || key.includes('coaster') || key.includes('bus') || key.includes('rosa')) {
+    return {
+      image: '/images/fuso_bus.jpg',
+      badge: 'Maximum Luggage & Seating',
+      models: 'Toyota Coaster / Mitsubishi Fuso Rosa',
+      acType: 'Overhead A/C',
+      inclusions: [
+        'Overhead Duct Cabin A/C',
+        'Licensed Coach Chauffeur',
+        'PA Mic & USB Charging',
+        'Dedicated Luggage Bay',
+      ],
+    };
+  }
+
+  if (key.includes('suv') || key.includes('4x4') || key.includes('prado') || key.includes('montero')) {
+    return {
+      image: '/images/privite_taxi.jpg',
+      badge: 'Ideal for Scenic & Hill Routes',
+      models: 'Toyota Prado / Montero / X-Trail',
+      acType: 'Dual Climate A/C',
+      inclusions: [
+        'High-clearance SUV Comfort',
+        'English-speaking Chauffeur',
+        'Bottled Water & Wi-Fi',
+        '24/7 WhatsApp Support',
+      ],
+    };
+  }
+
+  if (key.includes('flat_roof') || key.includes('flat roof')) {
+    return {
+      image: '/images/toyota_hiace.jpg',
+      badge: 'Ideal for Scenic & Hill Routes',
+      models: 'Toyota HiAce / KDH Flat Roof',
+      acType: 'Dual-Zone A/C',
+      inclusions: [
+        'Dual-Zone Cabin A/C',
+        'English-speaking Chauffeur',
+        'Bottled Water & Wi-Fi',
+        'Spacious Luggage Area',
+      ],
+    };
+  }
+
+  if (key.includes('luxury_van') || key.includes('high_roof') || key.includes('kdh') || key.includes('van')) {
+    return {
+      image: '/images/toyota_hiace.jpg',
+      badge: 'Best for Families & Groups',
+      models: 'Toyota KDH High Roof Luxury Van',
+      acType: 'Dual-Zone A/C',
+      inclusions: [
+        'Reclining Captain Seats',
+        'English-speaking Chauffeur',
+        'Bottled Water & Wi-Fi',
+        'Extra High-Roof Space',
+      ],
+    };
+  }
+
+  if (key.includes('sedan') || key.includes('car') || key.includes('axio') || key.includes('prius')) {
+    return {
+      image: '/images/toyota_corolla_car.jpg',
+      badge: 'Most Popular for Couples',
+      models: 'Toyota Axio / Allion / Prius Hybrid',
+      acType: 'Climate A/C',
+      inclusions: [
+        'Climate-controlled A/C',
+        'English-speaking Chauffeur',
+        'Bottled Water & Wi-Fi',
+        '24/7 WhatsApp Support',
+      ],
+    };
+  }
+
+  return {
+    image: '/images/toyota_corolla_car.jpg',
+    badge: 'Private Chauffeur Fleet',
+    models: 'Modern Air-Conditioned Vehicle',
+    acType: 'Climate A/C',
+    inclusions: [
+      'Full Air Conditioning',
+      'English-speaking Chauffeur',
+      'Bottled Water & Wi-Fi',
+      '24/7 WhatsApp Support',
+    ],
+  };
+}
+
 export default function BookingWizard({
   initialValues,
   whatsappNumber,
@@ -254,6 +357,41 @@ export default function BookingWizard({
   const [selectedCategoryCode, setSelectedCategoryCode] = useState(initialValues?.vehicle_type ?? '');
   const [quotesByCategoryId, setQuotesByCategoryId] = useState<Record<string, QuotePreviewEntry>>({});
   const [quotesLoading, setQuotesLoading] = useState(false);
+  const [failedVehicleImages, setFailedVehicleImages] = useState<Record<string, boolean>>({});
+  const [activeCarouselIndex, setActiveCarouselIndex] = useState(0);
+  const vehicleCarouselRef = useRef<HTMLDivElement | null>(null);
+  const carouselPointerStartXRef = useRef<number | null>(null);
+  const carouselDidSwipeRef = useRef(false);
+
+  const handleCarouselScroll = useCallback(() => {
+    const container = vehicleCarouselRef.current;
+    if (!container || categories.length === 0) return;
+    const children = Array.from(container.children) as HTMLElement[];
+    if (children.length === 0) return;
+    const containerCenter = container.scrollLeft + container.clientWidth / 2;
+    let closestIdx = 0;
+    let minDiff = Number.POSITIVE_INFINITY;
+    children.forEach((child, idx) => {
+      const childCenter = child.offsetLeft + child.offsetWidth / 2;
+      const diff = Math.abs(childCenter - containerCenter);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestIdx = idx;
+      }
+    });
+    setActiveCarouselIndex(closestIdx);
+  }, [categories.length]);
+
+  const scrollCarouselTo = useCallback((index: number) => {
+    const container = vehicleCarouselRef.current;
+    if (!container) return;
+    const clamped = Math.max(0, Math.min(index, container.children.length - 1));
+    const target = container.children[clamped] as HTMLElement | undefined;
+    if (!target) return;
+    const targetLeft = Math.max(0, target.offsetLeft - (container.clientWidth - target.offsetWidth) / 2);
+    container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    setActiveCarouselIndex(clamped);
+  }, []);
 
   // Step 3: Contact Details
   const [name, setName] = useState(initialValues?.name ?? '');
@@ -1563,131 +1701,319 @@ export default function BookingWizard({
               {categoriesError}
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {categories.map((cat) => {
-                const fits = totalPassengers <= cat.max_passengers && luggage <= cat.max_luggage;
-                const isSelected = selectedCategoryCode === cat.code;
-                const quote = quotesByCategoryId[cat.id];
-                const hasPrice = Boolean(quote?.matched && quote.total !== null);
+            <div className="space-y-3">
+              {/* Mobile Swipe Helper Header */}
+              {categories.length > 1 && (
+                <div className="flex items-center justify-between px-1 lg:hidden">
+                  <span className="text-xs font-bold text-slate-500">
+                    ← Swipe to compare vehicles →
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => scrollCarouselTo(activeCarouselIndex - 1)}
+                      disabled={activeCarouselIndex <= 0}
+                      aria-label="Previous vehicle"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollCarouselTo(activeCarouselIndex + 1)}
+                      disabled={activeCarouselIndex >= categories.length - 1}
+                      aria-label="Next vehicle"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
 
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategoryCode(cat.code);
-                      setStepError('');
-                    }}
-                    className={`relative flex flex-col justify-between rounded-3xl border-2 p-5 text-left transition ${
-                      isSelected
-                        ? 'border-blue-700 bg-blue-50/40 shadow-md shadow-blue-700/10'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    } ${!fits ? 'opacity-65' : ''}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-                            <Car className="h-5 w-5" />
-                          </span>
-                          <div>
-                            <h3 className="text-base font-black text-slate-900">
-                              {cat.display_name}
-                            </h3>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200">
-                                <Snowflake className="h-3 w-3" /> A/C Private
-                              </span>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                                <Users className="h-3 w-3" /> Up to {cat.max_passengers} pax
-                              </span>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                                <Briefcase className="h-3 w-3" /> {cat.max_luggage} bags
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+              {/* 4-Card Single Row on Desktop, Horizontal Snap Carousel on Mobile */}
+              <div
+                ref={vehicleCarouselRef}
+                onScroll={handleCarouselScroll}
+                className="flex flex-nowrap overflow-x-auto snap-x snap-mandatory gap-4 pb-4 px-1 scroll-smooth no-scrollbar lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:pb-0 lg:px-0"
+              >
+                {categories.map((cat) => {
+                  const fits = totalPassengers <= cat.max_passengers && luggage <= cat.max_luggage;
+                  const isSelected = selectedCategoryCode === cat.code;
+                  const quote = quotesByCategoryId[cat.id];
+                  const hasPrice = Boolean(quote?.matched && quote.total !== null);
+                  const meta = getVehicleCardMeta(cat);
+                  const imageFailed = Boolean(failedVehicleImages[cat.id]);
 
-                      <div className="text-right">
-                        {hasPrice && quote?.total !== null ? (
-                          <>
-                            <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                              Estimated Fare
-                            </span>
-                            <span className="text-xl font-black text-slate-900">
-                              {formatMoney(currency, quote.total)}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800 ring-1 ring-amber-200">
-                            Quote on Request
+                  const selectVehicle = () => {
+                    setSelectedCategoryCode(cat.code);
+                    setStepError('');
+                  };
+
+                  return (
+                    <div
+                      key={cat.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
+                      onPointerDown={(e) => {
+                        carouselPointerStartXRef.current = e.clientX;
+                        carouselDidSwipeRef.current = false;
+                      }}
+                      onPointerMove={(e) => {
+                        if (
+                          carouselPointerStartXRef.current !== null &&
+                          Math.abs(e.clientX - carouselPointerStartXRef.current) > 10
+                        ) {
+                          carouselDidSwipeRef.current = true;
+                        }
+                      }}
+                      onPointerUp={() => {
+                        carouselPointerStartXRef.current = null;
+                      }}
+                      onClick={() => {
+                        if (carouselDidSwipeRef.current) {
+                          carouselDidSwipeRef.current = false;
+                          return;
+                        }
+                        selectVehicle();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          selectVehicle();
+                        }
+                      }}
+                      className={`w-[84vw] max-w-[320px] sm:w-[300px] lg:w-auto lg:max-w-none shrink-0 snap-center rounded-3xl bg-white border-2 transition-all flex flex-col overflow-hidden cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                        isSelected
+                          ? 'border-blue-600 shadow-lg shadow-blue-600/15 ring-1 ring-blue-600/20'
+                          : 'border-slate-200 hover:border-blue-300 hover:shadow-md'
+                      } ${!fits ? 'opacity-75' : ''}`}
+                    >
+                      {/* Top Image Showcase */}
+                      <div className="relative bg-gradient-to-b from-slate-100 to-slate-200/70 p-3 pt-11">
+                        <span className="absolute left-3 top-3 z-10 inline-flex items-center rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm">
+                          {meta.badge}
+                        </span>
+
+                        {isSelected && (
+                          <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                            Selected
                           </span>
                         )}
-                      </div>
-                    </div>
 
-                    {/* Compact Fare Breakdown */}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
-                      {hasPrice && quote ? (
-                        <div className="flex flex-wrap gap-2 text-slate-600">
-                          {quote.breakdown.base > 0 && (
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
-                              Base: {formatMoney(currency, quote.breakdown.base)}
-                            </span>
-                          )}
-                          {quote.breakdown.day > 0 && (
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
-                              Days ({days}
-                              {Number(quote.breakdown.included_km ?? 0) > 0
-                                ? `, ${quote.breakdown.included_km} km incl.`
-                                : ''}
-                              ): {formatMoney(currency, quote.breakdown.day)}
-                            </span>
-                          )}
-                          {quote.breakdown.km > 0 && (
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
-                              {Number(quote.breakdown.included_km ?? 0) > 0
-                                ? `Extra KM (${quote.breakdown.billable_km ?? effectiveDistanceKm})`
-                                : `KM (${effectiveDistanceKm})`}
-                              : {formatMoney(currency, quote.breakdown.km)}
-                            </span>
-                          )}
-                          {quote.breakdown.other > 0 && (
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
-                              Extras: {formatMoney(currency, quote.breakdown.other)}
-                            </span>
+                        <div className="relative h-36 w-full overflow-hidden rounded-2xl bg-slate-200/60 shadow-sm">
+                          {!imageFailed ? (
+                            <Image
+                              src={meta.image}
+                              alt={cat.display_name}
+                              fill
+                              sizes="(max-width: 1024px) 320px, 25vw"
+                              className="object-cover"
+                              onError={() =>
+                                setFailedVehicleImages((prev) => ({ ...prev, [cat.id]: true }))
+                              }
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-slate-100 text-blue-700">
+                              <Car className="h-12 w-12 opacity-60" />
+                            </div>
                           )}
                         </div>
-                      ) : (
-                        <span className="text-slate-500">
-                          Custom route — our team will send a tailored quote via WhatsApp/Email.
-                        </span>
-                      )}
+                      </div>
 
-                      {!fits ? (
-                        <span className="font-bold text-rose-700">
-                          Exceeds capacity ({totalPassengers} pax / {luggage} bags)
-                        </span>
-                      ) : isSelected ? (
-                        <span className="inline-flex items-center gap-1 font-extrabold text-blue-700">
-                          <CheckCircle2 className="h-4 w-4" /> Selected
-                        </span>
-                      ) : (
-                        <span className="font-bold text-slate-400">Click to select</span>
-                      )}
+                      {/* Card Body */}
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col">
+                        <div>
+                          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                            {cat.display_name}
+                          </h3>
+                          <p className="mt-0.5 text-xs font-medium text-slate-500">
+                            {meta.models}
+                          </p>
+                        </div>
+
+                        {/* Prominent Live Price Banner */}
+                        <div className="rounded-2xl bg-blue-50/80 border border-blue-100 p-3 my-3">
+                          {hasPrice && quote?.total !== null ? (
+                            <>
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
+                                  Estimated Fare
+                                </span>
+                                <span className="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-blue-700 ring-1 ring-blue-200/80">
+                                  {tripDirection === 'return' ? 'Return (Up & Down)' : 'One-Way'}
+                                </span>
+                              </div>
+                              <div className="mt-1 flex items-baseline gap-1.5">
+                                <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+                                  {formatMoney(currency, quote.total)}
+                                </span>
+                                <span className="text-[11px] font-bold text-slate-500">
+                                  {currency}
+                                </span>
+                              </div>
+                              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-slate-700">
+                                {quote.breakdown.base > 0 && (
+                                  <span className="rounded-md bg-white/90 px-1.5 py-0.5 font-semibold ring-1 ring-blue-100">
+                                    Base: {formatMoney(currency, quote.breakdown.base)}
+                                  </span>
+                                )}
+                                {quote.breakdown.day > 0 && (
+                                  <span className="rounded-md bg-white/90 px-1.5 py-0.5 font-semibold ring-1 ring-blue-100">
+                                    {days} {days > 1 ? 'days' : 'day'}
+                                    {Number(quote.breakdown.included_km ?? 0) > 0
+                                      ? ` (${quote.breakdown.included_km} km incl.)`
+                                      : ''}
+                                    : {formatMoney(currency, quote.breakdown.day)}
+                                  </span>
+                                )}
+                                {quote.breakdown.km > 0 && (
+                                  <span className="rounded-md bg-white/90 px-1.5 py-0.5 font-semibold ring-1 ring-blue-100">
+                                    {Number(quote.breakdown.included_km ?? 0) > 0
+                                      ? `Extra ${quote.breakdown.billable_km ?? effectiveDistanceKm} km`
+                                      : `${effectiveDistanceKm} km`}
+                                    : {formatMoney(currency, quote.breakdown.km)}
+                                  </span>
+                                )}
+                                {quote.breakdown.other > 0 && (
+                                  <span className="rounded-md bg-white/90 px-1.5 py-0.5 font-semibold ring-1 ring-blue-100">
+                                    Extras: {formatMoney(currency, quote.breakdown.other)}
+                                  </span>
+                                )}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex rounded-full bg-amber-100/90 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
+                                  Quote on Request
+                                </span>
+                                <span className="text-[10px] font-bold text-slate-500">
+                                  {tripDirection === 'return' ? 'Return' : 'One-Way'}
+                                </span>
+                              </div>
+                              <p className="text-[11px] leading-relaxed text-slate-600">
+                                Custom route — our team will send a tailored fare via WhatsApp/Email.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 2x2 Compact Specs Grid */}
+                        <div className="grid grid-cols-2 gap-2 py-2.5 border-y border-slate-100 text-[11px]">
+                          <div className="rounded-xl bg-slate-50 px-2.5 py-1.5">
+                            <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                              Capacity
+                            </span>
+                            <span className="mt-0.5 inline-flex items-center gap-1 font-bold text-slate-800">
+                              <Users className="h-3 w-3 text-blue-600 shrink-0" />
+                              1–{cat.max_passengers} Pax
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-slate-50 px-2.5 py-1.5">
+                            <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                              Luggage
+                            </span>
+                            <span className="mt-0.5 inline-flex items-center gap-1 font-bold text-slate-800">
+                              <Briefcase className="h-3 w-3 text-blue-600 shrink-0" />
+                              Up to {cat.max_luggage} Bags
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-slate-50 px-2.5 py-1.5">
+                            <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                              A/C System
+                            </span>
+                            <span className="mt-0.5 inline-flex items-center gap-1 font-bold text-slate-800">
+                              <Snowflake className="h-3 w-3 text-blue-600 shrink-0" />
+                              {meta.acType}
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-slate-50 px-2.5 py-1.5">
+                            <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                              Safety
+                            </span>
+                            <span className="mt-0.5 inline-flex items-center gap-1 font-bold text-slate-800">
+                              <ShieldCheck className="h-3 w-3 text-emerald-600 shrink-0" />
+                              100% Insured
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Standard Inclusions */}
+                        <ul className="mt-3 space-y-1.5 text-[11px] text-slate-600">
+                          {meta.inclusions.map((item) => (
+                            <li key={item} className="flex items-center gap-1.5">
+                              <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        {!fits && (
+                          <div className="mt-3 rounded-xl bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200">
+                            Exceeds capacity ({totalPassengers} pax / {luggage} bags)
+                          </div>
+                        )}
+
+                        {/* Bottom Select Button */}
+                        <div className="mt-auto pt-4">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              selectVehicle();
+                            }}
+                            className={`flex w-full min-h-11 items-center justify-center gap-1.5 rounded-xl font-bold text-xs sm:text-sm transition ${
+                              isSelected
+                                ? 'bg-slate-900 text-white ring-2 ring-blue-600 ring-offset-1'
+                                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
+                            }`}
+                          >
+                            {isSelected ? (
+                              <>
+                                <CheckCircle2 className="h-4 w-4" />
+                                Selected
+                              </>
+                            ) : (
+                              'Select Vehicle'
+                            )}
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </button>
-                );
-              })}
+                  );
+                })}
+              </div>
+
+              {/* Mobile Carousel Pagination Dots */}
+              {categories.length > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-1 lg:hidden">
+                  {categories.map((cat, idx) => {
+                    const isActive = idx === activeCarouselIndex;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => scrollCarouselTo(idx)}
+                        aria-label={`View ${cat.display_name}`}
+                        className={`h-2.5 rounded-full transition-all ${
+                          isActive ? 'w-7 bg-blue-600' : 'w-2.5 bg-slate-300 hover:bg-slate-400'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
             <button
               type="button"
               onClick={() => goToStep(1)}
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
+              className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to Ride Details
@@ -1696,7 +2022,7 @@ export default function BookingWizard({
             <button
               type="button"
               onClick={() => goToStep(3)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-blue-700 px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-700/20 hover:bg-blue-800 transition"
+              className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-blue-700 px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-700/20 hover:bg-blue-800 transition"
             >
               Enter Contact Details
               <ArrowRight className="h-4 w-4" />
