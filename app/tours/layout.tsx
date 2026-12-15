@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Private customizable Sri Lanka tour packages with dedicated English-speaking chauffeur guides and transparent all-inclusive vehicle pricing.",
     url: "/tours",
-    images: ["/images/beach.jpg"],
+    images: ["/images/beach.webp"],
   },
 };
 

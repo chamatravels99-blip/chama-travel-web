@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Curated Sri Lanka experiences from leopard safaris and whale watching to scenic highland train journeys and coastal water sports.",
     url: "/activities",
-    images: ["/images/leopard-yala-national-park.jpg"],
+    images: ["/images/leopard-yala-national-park.webp"],
   },
 };
 

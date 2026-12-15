@@ -244,15 +244,16 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-white text-zinc-900">
+    <div className="min-h-screen bg-white text-zinc-900">
       {/* ================= HEADER ================= */}
       <ToursNavbar activePage="Home" />
 
+      <main>
       {/* ================= HERO ================= */}
       {/* LIGHT DESIGN HERO BANNER */}
       <section id="home" className="relative flex min-h-[60vh] sm:min-h-[70vh] items-center justify-center overflow-hidden pt-28 pb-16">
         <Image
-          src={siteSettings.hero_image_url || "/images/beach.jpg"}
+          src={siteSettings.hero_image_url || "/images/beach.webp"}
           alt="Scenic tropical beach in Sri Lanka — Chama Travels"
           fill
           priority
@@ -261,7 +262,7 @@ export default function Home() {
           quality={80}
           unoptimized={
             !isOptimizableImageUrl(
-              siteSettings.hero_image_url || "/images/beach.jpg",
+              siteSettings.hero_image_url || "/images/beach.webp",
             )
           }
           className="object-cover object-center animate-hero-bg"
@@ -463,7 +464,7 @@ export default function Home() {
         className="relative isolate overflow-hidden bg-white px-6 py-20 lg:px-8"
       >
         <Image
-          src="/images/1307254.jpg"
+          src="/images/1307254.webp"
           alt=""
           aria-hidden="true"
           fill
@@ -505,9 +506,7 @@ export default function Home() {
               ref={activityCarouselRef}
               role="region"
               aria-label="Things to do in Sri Lanka experiences"
-              aria-roledescription="carousel"
-              tabIndex={0}
-              className="flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 md:mx-12"
+              className="flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-12"
             >
             {homeActivities.map((activity) => (
               <article
@@ -596,18 +595,10 @@ export default function Home() {
               ref={tourCarouselRef}
               role="region"
               aria-label="Featured Sri Lanka tours"
-              aria-roledescription="carousel"
-              tabIndex={0}
               onScroll={updateActiveTour}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                  event.preventDefault();
-                  moveTour(event.key === "ArrowLeft" ? -1 : 1);
-                }
-              }}
-              className="flex snap-x snap-mandatory items-stretch gap-6 overflow-x-auto overscroll-x-contain px-1 py-4 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4"
+              className="flex snap-x snap-mandatory items-stretch gap-6 overflow-x-auto overscroll-x-contain px-1 py-4 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {featuredTours.map((tour, index) => {
+              {featuredTours.map((tour) => {
                 const routeStops = Array.isArray(tour.routeHighlights)
                   ? tour.routeHighlights.slice(0, 4)
                   : [];
@@ -621,8 +612,6 @@ export default function Home() {
                 return (
                   <article
                     key={tour.id || tour.title}
-                    aria-roledescription="slide"
-                    aria-label={`${tour.title} (${index + 1} of ${featuredTours.length})`}
                     className="group relative flex min-h-[430px] min-w-0 flex-[0_0_100%] flex-col snap-start overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-md transition-all duration-300 ease-out motion-reduce:transition-none md:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)] md:hover:-translate-y-1.5 md:hover:border-blue-200 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
                   >
                     <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
@@ -769,7 +758,7 @@ export default function Home() {
         className="relative isolate overflow-hidden bg-white px-4 py-20 sm:px-6 lg:px-8"
       >
         <Image
-          src="/images/aboutimage.jpg"
+          src="/images/aboutimage.webp"
           alt=""
           aria-hidden="true"
           fill
@@ -949,22 +938,11 @@ export default function Home() {
               ref={reviewCarouselRef}
               role="region"
               aria-label="Customer reviews"
-              aria-roledescription="carousel"
-              tabIndex={0}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                  event.preventDefault();
-                  scrollReviews(event.key === "ArrowLeft" ? -1 : 1);
-                }
-              }}
-              className="flex snap-x snap-mandatory items-stretch gap-5 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 py-2"
+              className="flex snap-x snap-mandatory items-stretch gap-5 overflow-x-auto overscroll-x-contain scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-2"
             >
               {customerReviews.map((review) => (
                 <article
                   key={review.url}
-                  role="group"
-                  aria-roledescription="slide"
-                  aria-label={`Review by ${review.author}`}
                   className="flex min-h-[310px] min-w-0 flex-[0_0_100%] snap-start flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_10px_28px_rgba(15,23,42,0.05)] transition duration-300 ease-out motion-reduce:transition-none sm:p-6 md:basis-[calc((100%-1.25rem)/2)] md:hover:-translate-y-1 md:hover:border-blue-200 md:hover:shadow-[0_18px_36px_rgba(37,99,235,0.10)] xl:basis-[calc((100%-3.75rem)/4)]"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1106,13 +1084,11 @@ export default function Home() {
           </div>
         </div>
 
-        <div
-          aria-hidden={!galleryIsOpen}
-          inert={!galleryIsOpen}
-          onClick={() => setActiveGalleryIndex(null)}
-          className={`fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none ${galleryIsOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
-        >
-          {activeGalleryIndex !== null && homeGalleryPhotos[activeGalleryIndex] && (
+        {galleryIsOpen && homeGalleryPhotos[activeGalleryIndex] && (
+          <div
+            onClick={() => setActiveGalleryIndex(null)}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none"
+          >
             <div
               role="dialog"
               aria-modal="true"
@@ -1173,8 +1149,8 @@ export default function Home() {
                 ›
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* ================= CONTACT ================= */}
@@ -1183,7 +1159,7 @@ export default function Home() {
         className="relative isolate overflow-hidden px-4 py-20 sm:px-6 lg:px-8"
       >
         <Image
-          src="/images/contactback.jpeg"
+          src="/images/contactback.webp"
           alt=""
           aria-hidden="true"
           fill
@@ -1266,9 +1242,10 @@ export default function Home() {
         isOpen={selectedTour !== null}
         onClose={() => setSelectedTour(null)}
       />
+      </main>
 
       {/* ================= FOOTER ================= */}
       <Footer />
-    </main>
+    </div>
   );
 }

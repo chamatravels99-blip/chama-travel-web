@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     description:
       'Request an airport pickup, private vehicle rental, or custom Sri Lanka tour package online with transparent pricing.',
     url: '/booking',
-    images: ['/images/beach.jpg'],
+    images: ['/images/beach.webp'],
   },
 };
 

@@ -26,7 +26,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "colombo",
     region: "Heritage & Cities",
     tagline: "The Bustling Oceanfront Capital City",
-    image: "/images/colombo-sri-lanka.jpg",
+    image: "/images/colombo-sri-lanka.webp",
     description:
       "Sri Lanka’s vibrant commercial capital where historic colonial landmarks, Gangaramaya Temple, colourful Pettah markets, and Galle Face Green meet modern dining.",
     best_time: "Year-round (Best Dec - Apr)",
@@ -43,7 +43,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "negombo",
     region: "Heritage & Cities",
     tagline: "Coastal Charm, Dutch Canals & Lagoon Sunsets",
-    image: "/images/negombo-heritance.jpg",
+    image: "/images/negombo-heritance.webp",
     description:
       "Located just minutes from the international airport, Negombo welcomes travelers with wide sandy beaches, historic Dutch canals, and traditional catamarans.",
     best_time: "December to April",
@@ -60,7 +60,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "kandy",
     region: "Cultural Triangle",
     tagline: "Sacred Tooth Relic, Royal Botanical Gardens & Tradition",
-    image: "/images/temple-of-the-tooth.jpg",
+    image: "/images/temple-of-the-tooth.webp",
     description:
       "Sri Lanka's last royal kingdom nestled among green hills, home to the Temple of the Sacred Tooth Relic and traditional Kandyan dance performances.",
     best_time: "December to April",
@@ -77,7 +77,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "sigiriya",
     region: "Cultural Triangle",
     tagline: "Ancient Lion Rock Fortress & Royal Heritage",
-    image: "/images/Sigiriya.jpeg",
+    image: "/images/Sigiriya.webp",
     description:
       "A UNESCO World Heritage site featuring a 5th-century palace fortress built atop a 200-meter sheer rock, surrounded by lush water gardens and ancient frescoes.",
     best_time: "December to April",
@@ -94,7 +94,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "ella",
     region: "Hill Country",
     tagline: "Misty Mountains, Tea Trails & Iconic Railway Bridges",
-    image: "/images/ella_railway.JPG",
+    image: "/images/ella_railway.webp",
     description:
       "A peaceful mountain village famed for its breathtaking views, hiking trails through tea gardens, waterfalls, and the iconic Nine Arches Bridge.",
     best_time: "January to May",
@@ -111,7 +111,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "nuwara-eliya",
     region: "Hill Country",
     tagline: "Little England & Emerald Tea Estates",
-    image: "/images/nuwaraeliya.jpg",
+    image: "/images/nuwaraeliya.webp",
     description:
       "Perched high in the central highlands, Nuwara Eliya charms visitors with cool mountain air, colonial bungalows, Gregory Lake, and rolling Ceylon tea plantations.",
     best_time: "January to May",
@@ -128,7 +128,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "galle",
     region: "South Coast",
     tagline: "17th Century Dutch Fortification & Colonial Charm",
-    image: "/images/galle_fort.JPG",
+    image: "/images/galle_fort.webp",
     description:
       "A historic fortified enclave where European colonial architecture blends seamlessly with tropical ocean views, boutique cafes, and artisan shops.",
     best_time: "December to April",
@@ -145,7 +145,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "bentota",
     region: "South Coast",
     tagline: "Golden Beaches, Mangroves & Water Sports",
-    image: "/images/benthota_water_sport.jpg",
+    image: "/images/benthota_water_sport.webp",
     description:
       "A premier resort town on the southwest coast offering calm golden beaches, thrilling lagoon water sports, sea turtle hatcheries, and Madu River boat safaris.",
     best_time: "November to April",
@@ -162,7 +162,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "yala",
     region: "Wildlife & Nature",
     tagline: "Wild Leopards, Elephants & Coastal Wilderness",
-    image: "/images/leopard-yala-national-park.jpg",
+    image: "/images/leopard-yala-national-park.webp",
     description:
       "Sri Lanka’s most famous wildlife sanctuary, possessing one of the highest leopard densities in the world alongside wild elephants and sloth bears.",
     best_time: "February to July",
@@ -179,7 +179,7 @@ export const fallbackHomeDestinations: HomeDestinationItem[] = [
     slug: "mirissa",
     region: "South Coast",
     tagline: "Golden Beaches, Whale Watching & Surf Breaks",
-    image: "/images/mirissa_turtle.jpg",
+    image: "/images/mirissa_turtle.webp",
     description:
       "A vibrant coastal paradise known for its laid-back beach vibe, blue whale safaris, Coconut Tree Hill, and fresh seafood dining on the sand.",
     best_time: "November to April",
@@ -280,7 +280,10 @@ export default function Destinations({ items }: DestinationsProps) {
                   row.description ||
                   row.tagline ||
                   `Discover iconic sights, culture, and scenic landscapes in ${row.name}.`,
-                image: row.image_url,
+                image:
+                  typeof row.image_url === "string" && row.image_url.startsWith("/images/")
+                    ? row.image_url.replace(/\.(?:jpg|jpeg|JPG|JPEG)(?=\?|$)/, ".webp")
+                    : row.image_url,
                 highlights: Array.isArray(row.highlights) ? row.highlights : null,
                 best_time: row.best_time ?? null,
                 travel_duration: row.travel_duration ?? null,
@@ -323,12 +326,12 @@ export default function Destinations({ items }: DestinationsProps) {
     });
   };
 
-  const handleCardPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handleCardPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     pointerStartRef.current = { x: event.clientX, y: event.clientY };
     didSwipeRef.current = false;
   };
 
-  const handleCardPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handleCardPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (!pointerStartRef.current) return;
     const dx = Math.abs(event.clientX - pointerStartRef.current.x);
     const dy = Math.abs(event.clientY - pointerStartRef.current.y);
@@ -378,23 +381,13 @@ export default function Destinations({ items }: DestinationsProps) {
               const metaPill = getCompactBadgeLabel(destination);
 
               return (
-                <div
+                <article
                   key={destination.id || destination.name}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Explore details for ${destination.name}`}
                   onPointerDown={handleCardPointerDown}
                   onPointerMove={handleCardPointerMove}
                   onPointerUp={handleCardPointerUp}
                   onPointerCancel={handleCardPointerUp}
-                  onClick={() => handleCardClick(destination)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setSelectedDestination(destination);
-                    }
-                  }}
-                  className="group/card relative flex-[0_0_82%] sm:flex-[0_0_calc(50%-0.625rem)] lg:flex-[0_0_calc(33.333%-1rem)] xl:flex-[0_0_calc(25%-1.125rem)] snap-start cursor-pointer select-none overflow-hidden rounded-3xl aspect-[4/5] border border-slate-200/80 bg-slate-900 shadow-md transition-all duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:hover:-translate-y-1.5 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
+                  className="group/card relative flex-[0_0_82%] sm:flex-[0_0_calc(50%-0.625rem)] lg:flex-[0_0_calc(33.333%-1rem)] xl:flex-[0_0_calc(25%-1.125rem)] snap-start select-none overflow-hidden rounded-3xl aspect-[4/5] border border-slate-200/80 bg-slate-900 shadow-md transition-all duration-300 ease-out motion-reduce:transition-none md:hover:-translate-y-1.5 md:hover:shadow-2xl md:hover:shadow-blue-950/10"
                 >
                   <Image
                     src={destination.image}
@@ -443,11 +436,16 @@ export default function Destinations({ items }: DestinationsProps) {
                       </div>
                     )}
 
-                    <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition-all duration-300 group-hover/card:border-blue-500 group-hover/card:bg-blue-600 group-hover/card:shadow-lg group-hover/card:shadow-blue-600/30">
+                    <button
+                      type="button"
+                      aria-label={`Explore details for ${destination.name}`}
+                      onClick={() => handleCardClick(destination)}
+                      className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 group-hover/card:border-blue-500 group-hover/card:bg-blue-600 group-hover/card:shadow-lg group-hover/card:shadow-blue-600/30 after:absolute after:inset-0 after:z-10 after:content-['']"
+                    >
                       Explore Details <span aria-hidden="true">→</span>
-                    </span>
+                    </button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

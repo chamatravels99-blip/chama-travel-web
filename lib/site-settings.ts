@@ -69,7 +69,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hero_title: 'Discover Sri Lanka With Chama Travels',
   hero_subtitle:
     'Experience beautiful places, unforgettable adventures and comfortable journeys across Sri Lanka with friendly local service.',
-  hero_image_url: '/images/beach.jpg',
+  hero_image_url: '/images/beach.webp',
   accepting_public_bookings: true,
   updated_by: null,
   updated_at: null,
@@ -106,11 +106,20 @@ export function normalizeOptionalHttpUrl(value: unknown): string | null {
   }
 }
 
+export function normalizeLocalImagePath(src: string): string {
+  const trimmed = src.trim();
+  if (!trimmed.startsWith('/images/')) return trimmed;
+  return trimmed.replace(/(\/images\/[^?]+?)\.(?:jpg|jpeg|JPG|JPEG)(?=\?|$)/, (match, base: string) => {
+    if (base.endsWith('/pdflogo') || base.endsWith('/logo (2)')) return match;
+    return `${base}.webp`;
+  });
+}
+
 export function normalizeHeroImageUrl(value: unknown): string {
   if (typeof value !== 'string') return DEFAULT_SITE_SETTINGS.hero_image_url;
   const trimmed = value.trim();
   if (!trimmed) return DEFAULT_SITE_SETTINGS.hero_image_url;
-  if (trimmed.startsWith('/')) return trimmed;
+  if (trimmed.startsWith('/')) return normalizeLocalImagePath(trimmed);
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {

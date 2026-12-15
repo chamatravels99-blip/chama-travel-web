@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Browse scenic landscapes, wildlife encounters, beaches, and unforgettable travel moments from Sri Lanka tours with Chama Travels.",
     url: "/gallery",
-    images: ["/images/beach.jpg"],
+    images: ["/images/beach.webp"],
   },
 };
 

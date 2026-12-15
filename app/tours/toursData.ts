@@ -8,7 +8,7 @@ export const toursData: Tour[] = [
     duration: "8 Days / 7 Nights",
     badge: "Bestseller",
     image:
-      "/images/Seema-Malaka-Temple-colombo-sri-lanka.jpg",
+      "/images/Seema-Malaka-Temple-colombo-sri-lanka.webp",
     imageAlt: "Sigiriya Rock Fortress rising above lush Sri Lankan forest at sunrise",
     shortDescription:
       "The definitive Sri Lankan circuit: climb ancient Sigiriya, explore royal Kandy, ride the scenic mountain train to Ella, spot wild leopards in Yala, and unwind on Mirissa's palm-lined beaches.",
@@ -197,7 +197,7 @@ export const toursData: Tour[] = [
     duration: "10 Days / 9 Nights",
     badge: "Recommended",
     image:
-      "/images/nuwaraeliya.jpg",
+      "/images/nuwaraeliya.webp",
     imageAlt: "Palm-lined tropical beach on Sri Lanka's south coast",
     shortDescription:
       "A serene and deeply restorative 10-day loop designed for nature lovers and slow travelers: cool highland cloud forests, Horton Plains, elephant herds in Udawalawe, and laid-back southern beach luxury.",
@@ -352,7 +352,7 @@ export const toursData: Tour[] = [
     duration: "3 Days / 2 Nights",
     badge: "Heritage",
     image:
-      "/images/Sigiriya.jpeg",
+      "/images/Sigiriya.webp",
     imageAlt: "Ancient stupa and sacred ruins in the Cultural Triangle",
     shortDescription:
       "A fast-paced cultural immersion connecting Sri Lanka's greatest ancient wonders: Anuradhapura's 2,000-year-old stupas, Sigiriya Lion Rock, and Dambulla's cave sanctuaries.",
@@ -442,7 +442,7 @@ export const toursData: Tour[] = [
     duration: "1 Day (Full Day)",
     badge: "Top Day Trip",
     image:
-      "/images/dumbulla-cave-header-image-mob.jpg",
+      "/images/dumbulla-cave-header-image-mob.webp",
     imageAlt: "Sigiriya Rock Fortress panoramic view",
     shortDescription:
       "The ultimate single-day cultural excursion from Colombo, Negombo, or Kandy. Climb the 8th Wonder of the World and explore the mystical Dambulla Cave temples in a single stress-free day.",
@@ -522,7 +522,7 @@ export const toursData: Tour[] = [
     duration: "1 Day (Full Day)",
     badge: "Coastal Special",
     image:
-      "/images/galle_fort.JPG",
+      "/images/galle_fort.webp",
     imageAlt: "Galle Dutch Fort lighthouse overlooking turquoise ocean",
     shortDescription:
       "A scenic sun-filled day along Sri Lanka's southwest shoreline: glide through mangrove waterways on the Madu River, hold baby turtles at a conservation hatchery, and walk the historic ramparts of Galle Fort.",
@@ -602,7 +602,7 @@ export const toursData: Tour[] = [
     duration: "7 Days / 6 Nights",
     badge: "Beach & Sun",
     image:
-      "/images/mirissa_turtle.jpg",
+      "/images/mirissa_turtle.webp",
     imageAlt: "Turquoise waters and golden sands on Sri Lanka southern coast",
     shortDescription:
       "Sun, surf, seafood, and seaside luxury: a dedicated ocean lover's dream across Bentota, Hikkaduwa coral reefs, Galle Fort, Mirissa whale watching, and secret bays in Tangalle.",
@@ -728,7 +728,7 @@ export const toursData: Tour[] = [
     duration: "12 Days / 11 Nights",
     badge: "100% Customizable",
     image:
-      "/images/sigiriya_boat.jpg",
+      "/images/sigiriya_boat.webp",
     imageAlt: "Breathtaking highland tea fields and panoramic vistas",
     shortDescription:
       "The ultimate bespoke Sri Lankan journey tailored completely to your pace: ancient kingdoms, Trincomalee or Jaffna culture, tea country trains, leopard safaris, and secluded coastal hideaways.",
@@ -999,7 +999,10 @@ export function mapRowToTour(row: PublicTourPackageRow): Tour {
     category: row.category || existingMatch?.category || "Multi-Day Round Tours",
     duration: row.duration,
     badge: badgeFromTagline,
-    image: row.image_url,
+    image:
+      typeof row.image_url === "string" && row.image_url.startsWith("/images/")
+        ? row.image_url.replace(/\.(?:jpg|jpeg|JPG|JPEG)(?=\?|$)/, ".webp")
+        : row.image_url,
     imageAlt: `${row.title} - Chama Travels Sri Lanka`,
     shortDescription:
       row.description ||

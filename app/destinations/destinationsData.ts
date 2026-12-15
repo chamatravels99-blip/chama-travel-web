@@ -20,7 +20,7 @@ export const destinationsData: Destination[] = [
     tagline: "Ancient Lions Rock Fortress & Royal Heritage",
     description:
       "A UNESCO World Heritage site featuring a 5th-century palace fortress built atop a 200-meter sheer rock, surrounded by lush water gardens and ancient frescoes.",
-    image: "/images/Sigiriya.jpeg",
+    image: "/images/Sigiriya.webp",
     imageAlt: "Sigiriya Rock Fortress rising above greenery",
     bestTimeToVisit: "December to April",
     highlights: [
@@ -38,7 +38,7 @@ export const destinationsData: Destination[] = [
     tagline: "Misty Mountains, Tea Trails & Iconic Railway Bridges",
     description:
       "A peaceful mountain village famed for its breathtaking views, hiking trails through tea gardens, waterfalls, and the iconic Nine Arches Bridge.",
-    image: "/images/Ella_adventure.JPG",
+    image: "/images/Ella_adventure.webp",
     imageAlt: "Nine Arches Bridge in Ella surrounded by tea hills",
     bestTimeToVisit: "January to May",
     highlights: [
@@ -56,7 +56,7 @@ export const destinationsData: Destination[] = [
     tagline: "Sacred Tooth Relic, Royal Botanical Gardens & Tradition",
     description:
       "Sri Lanka's last royal kingdom nestled among green hills, home to the Temple of the Sacred Tooth Relic and traditional Kandyan dance performances.",
-    image: "/images/temple-of-the-tooth.jpg",
+    image: "/images/temple-of-the-tooth.webp",
     imageAlt: "Kandy Lake and temple view",
     bestTimeToVisit: "December to April",
     highlights: [
@@ -74,7 +74,7 @@ export const destinationsData: Destination[] = [
     tagline: "Golden Beaches, Whale Watching & Palm Rope Swings",
     description:
       "A vibrant coastal paradise known for its laid-back beach vibe, blue whale safaris, Coconut Tree Hill, and fresh seafood dining on the sand.",
-    image: "/images/mirissa_turtle.jpg",
+    image: "/images/mirissa_turtle.webp",
     imageAlt: "Palm trees on Mirissa coast",
     bestTimeToVisit: "November to April",
     highlights: [
@@ -92,7 +92,7 @@ export const destinationsData: Destination[] = [
     tagline: "Wild Leopards, Elephants & Coastal Wilderness",
     description:
       "Sri Lanka’s most famous wildlife sanctuary, possessing one of the highest leopard densities in the world alongside wild elephants and sloth bears.",
-    image: "/images/leopard-yala-national-park.jpg",
+    image: "/images/leopard-yala-national-park.webp",
     imageAlt: "Leopard in Yala National Park",
     bestTimeToVisit: "February to July",
     highlights: [
@@ -110,7 +110,7 @@ export const destinationsData: Destination[] = [
     tagline: "17th Century Dutch Fortification & Colonial Charm",
     description:
       "A historic fortified enclave where European colonial architecture blends seamlessly with tropical ocean views, boutique cafes, and artisan shops.",
-    image: "/images/galle_fort.JPG",
+    image: "/images/galle_fort.webp",
     imageAlt: "Galle Fort Lighthouse and ocean view",
     bestTimeToVisit: "December to April",
     highlights: [
@@ -128,7 +128,7 @@ export const destinationsData: Destination[] = [
     tagline: "Little England & Emerald Tea Estates",
     description:
       "Perched high in the central highlands, Nuwara Eliya charms visitors with cool mountain air, colonial bungalows, Gregory Lake, and rolling Ceylon tea plantations.",
-    image: "/images/nuwaraeliya.jpg",
+    image: "/images/nuwaraeliya.webp",
     imageAlt: "Nuwara Eliya tea plantations and highlands",
     bestTimeToVisit: "January to May",
     highlights: [
@@ -146,7 +146,7 @@ export const destinationsData: Destination[] = [
     tagline: "Golden Beaches, Mangroves & Water Sports",
     description:
       "A premier resort town on the southwest coast offering calm golden beaches, thrilling lagoon water sports, sea turtle hatcheries, and Madu River boat safaris.",
-    image: "/images/benthota_water_sport.jpg",
+    image: "/images/benthota_water_sport.webp",
     imageAlt: "Bentota beach and water sports",
     bestTimeToVisit: "November to April",
     highlights: [
@@ -164,7 +164,7 @@ export const destinationsData: Destination[] = [
     tagline: "The Bustling Oceanfront Capital City",
     description:
       "Sri Lanka’s vibrant commercial capital where historic colonial landmarks, Gangaramaya Temple, colourful Pettah markets, and Galle Face Green meet modern dining.",
-    image: "/images/colombo-sri-lanka.jpg",
+    image: "/images/colombo-sri-lanka.webp",
     imageAlt: "Colombo city skyline and oceanfront",
     bestTimeToVisit: "Year-round (Best Dec - Apr)",
     highlights: [
@@ -182,7 +182,7 @@ export const destinationsData: Destination[] = [
     tagline: "Coastal Charm, Dutch Canals & Lagoon Sunsets",
     description:
       "Located just minutes from the international airport, Negombo welcomes travelers with wide sandy beaches, historic Dutch canals, and traditional catamarans.",
-    image: "/images/negombo-heritance.jpg",
+    image: "/images/negombo-heritance.webp",
     imageAlt: "Negombo beach and fishing boats",
     bestTimeToVisit: "December to April",
     highlights: [

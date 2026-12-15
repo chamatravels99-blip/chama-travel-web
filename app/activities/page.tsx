@@ -61,7 +61,7 @@ export default function ActivitiesPage() {
 
       {/* HERO BANNER */}
       <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden pt-28 pb-16">
-        <div className="absolute inset-0 bg-[url('/images/activiyhedder.jpg')] bg-cover bg-center animate-hero-bg" />
+        <div className="absolute inset-0 bg-[url('/images/activiyhedder.webp')] bg-cover bg-center animate-hero-bg" />
         <div className="absolute inset-0 bg-slate-900/65" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-slate-900/40 to-blue-900/20" />
 

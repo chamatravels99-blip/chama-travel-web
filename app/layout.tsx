@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: "/images/beach.jpg",
+        url: "/images/beach.webp",
         width: 1200,
         height: 630,
         alt: "Scenic Sri Lanka tropical coastline with Chama Travel & Tours",
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    images: ["/images/beach.jpg"],
+    images: ["/images/beach.webp"],
   },
 };
 
@@ -72,7 +72,7 @@ const travelAgencyJsonLd = {
   "@type": "TravelAgency",
   name: "Chama Travel & Tours",
   url: SITE_URL,
-  image: `${SITE_URL}/images/beach.jpg`,
+  image: `${SITE_URL}/images/beach.webp`,
   description: DEFAULT_DESCRIPTION,
   areaServed: {
     "@type": "Country",

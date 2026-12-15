@@ -48,7 +48,10 @@ function mapRowToDestination(row: PublicDestinationRow): Destination {
     description:
       row.description ||
       `Discover iconic sights, culture, and scenic landscapes in ${row.name}.`,
-    image: row.image_url,
+    image:
+      typeof row.image_url === "string" && row.image_url.startsWith("/images/")
+        ? row.image_url.replace(/\.(?:jpg|jpeg|JPG|JPEG)(?=\?|$)/, ".webp")
+        : row.image_url,
     imageAlt: `${row.name} destination in Sri Lanka`,
     bestTimeToVisit: row.best_time || "Year-round",
     highlights:
@@ -111,14 +114,15 @@ export default function DestinationsPage() {
   }, [destinations, activeRegion]);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Top Navbar */}
       <ToursNavbar activePage="destinations" />
 
+      <main>
       {/* HERO SECTION (Bright Cinematic Banner) */}
       <section className="relative flex min-h-[55vh] items-center justify-center overflow-hidden pt-28 pb-16">
         {/* Background Image */}
-        <div className="absolute inset-0 bg-[url('/images/elephants_are_walking.jpg?auto=compress&cs=tinysrgb&w=2000')] bg-cover bg-center animate-hero-bg" />
+        <div className="absolute inset-0 bg-[url('/images/elephants_are_walking.webp?auto=compress&cs=tinysrgb&w=2000')] bg-cover bg-center animate-hero-bg" />
 
         {/* Light Overlay Gradients */}
         <div className="absolute inset-0 bg-slate-900/50" />
@@ -344,8 +348,10 @@ export default function DestinationsPage() {
         <span className="hidden sm:inline">WhatsApp Inquiries</span>
         <span className="sm:hidden">Chat</span>
       </a>
+      </main>
+
       {/* Footer */}
       <Footer />
-    </main>
+    </div>
   );
 }

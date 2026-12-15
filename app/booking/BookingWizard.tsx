@@ -290,7 +290,7 @@ function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
 
   if (key.includes('mini_bus') || key.includes('coaster') || key.includes('bus') || key.includes('rosa')) {
     return {
-      image: '/images/fuso_bus.jpg',
+      image: '/images/fuso_bus.webp',
       badge: 'Maximum Luggage & Seating',
       models: 'Toyota Coaster / Mitsubishi Fuso Rosa',
       acType: 'Overhead A/C',
@@ -305,7 +305,7 @@ function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
 
   if (key.includes('suv') || key.includes('4x4') || key.includes('prado') || key.includes('montero')) {
     return {
-      image: '/images/privite_taxi.jpg',
+      image: '/images/privite_taxi.webp',
       badge: 'Ideal for Scenic & Hill Routes',
       models: 'Toyota Prado / Montero / X-Trail',
       acType: 'Dual Climate A/C',
@@ -320,7 +320,7 @@ function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
 
   if (key.includes('flat_roof') || key.includes('flat roof')) {
     return {
-      image: '/images/toyota_hiace.jpg',
+      image: '/images/toyota_hiace.webp',
       badge: 'Ideal for Scenic & Hill Routes',
       models: 'Toyota HiAce / KDH Flat Roof',
       acType: 'Dual-Zone A/C',
@@ -335,7 +335,7 @@ function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
 
   if (key.includes('luxury_van') || key.includes('high_roof') || key.includes('kdh') || key.includes('van')) {
     return {
-      image: '/images/toyota_hiace.jpg',
+      image: '/images/toyota_hiace.webp',
       badge: 'Best for Families & Groups',
       models: 'Toyota KDH High Roof Luxury Van',
       acType: 'Dual-Zone A/C',
@@ -350,7 +350,7 @@ function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
 
   if (key.includes('sedan') || key.includes('car') || key.includes('axio') || key.includes('prius')) {
     return {
-      image: '/images/toyota_corolla_car.jpg',
+      image: '/images/toyota_corolla_car.webp',
       badge: 'Most Popular for Couples',
       models: 'Toyota Axio / Allion / Prius Hybrid',
       acType: 'Climate A/C',
@@ -364,7 +364,7 @@ function getVehicleCardMeta(cat: VehicleCategoryOption): VehicleCardMeta {
   }
 
   return {
-    image: '/images/toyota_corolla_car.jpg',
+    image: '/images/toyota_corolla_car.webp',
     badge: 'Private Chauffeur Fleet',
     models: 'Modern Air-Conditioned Vehicle',
     acType: 'Climate A/C',

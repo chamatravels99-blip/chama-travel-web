@@ -209,9 +209,9 @@ export default function Footer() {
 
           {/* Col 2 — Quick Links */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-300">
+            <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-300">
               Quick Links
-            </h3>
+            </h2>
             <nav aria-label="Footer navigation">
               <ul className="mt-5 space-y-3">
                 {quickLinks.map((link) => (
@@ -230,9 +230,9 @@ export default function Footer() {
 
           {/* Col 3 — Contact */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-300">
+            <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-300">
               Contact Us
-            </h3>
+            </h2>
             <ul className="mt-5 space-y-5 text-sm text-zinc-400">
 
               {/* Address */}
@@ -321,9 +321,9 @@ export default function Footer() {
 
           {/* Col 4 — Follow Us */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-300">
+            <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-300">
               Follow Us
-            </h3>
+            </h2>
             <div className="mt-5 flex flex-wrap items-center gap-2 sm:gap-2.5">
               {dynamicSocialLinks.map((social) => (
                 <a

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Flat-rate airport pickups, private chauffeur-driven car and van rentals, and custom Sri Lanka transport services with no hidden charges.",
     url: "/services",
-    images: ["/images/beach.jpg"],
+    images: ["/images/beach.webp"],
   },
 };
 

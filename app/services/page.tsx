@@ -17,7 +17,7 @@ export default function ServicesPage() {
 
       {/* LIGHT DESIGN HERO BANNER */}
       <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden pt-28 pb-16">
-        <div className="absolute inset-0 bg-[url('/images/birds.jpg?auto=compress&cs=tinysrgb&w=2000')] bg-cover bg-center" />
+        <div className="absolute inset-0 bg-[url('/images/birds.webp?auto=compress&cs=tinysrgb&w=2000')] bg-cover bg-center" />
         <div className="absolute inset-0 bg-slate-900/60" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-slate-900/40 to-blue-900/20" />
 

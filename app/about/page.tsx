@@ -10,18 +10,18 @@ const whatsappNumber = "94711114901";
 
 // Gallery images with varying aspect ratios for Masonry layout
 const galleryImages = [
-    "/images/2024_03_30_11_21_19_IMG_1200.jpg",
-    "/images/2024_07_26_21_27_56_47FA4CFD-FCDD-4AC3-94BF-AC5FD4CE820F.jpg",
-    "/images/2024_03_30_11_21_19_IMG_1200.jpg",
-    "/images/2026_02_27_10_52_34_IMG_5805.jpg",
-    "/images/2025_10_01_10_59_58_IMG_2604(1).jpg",
-    "/images/2025_07_23_06_19_23_IMG_0757.jpg",
-    "/images/2024_12_18_10_08_44_IMG_4962.jpg",
-    "/images/2024_11_28_09_44_28_IMG_4455.jpg",
-    "/images/WhatsApp Image 2024-12-29 at 13.05.48_c650a197.jpg",
-    "/images/WhatsApp Image 2024-12-29 at 13.05.37_9e691c01.jpg",
-    "/images/WhatsApp Image 2024-12-29 at 13.03.27_9da2629c.jpg",
-    "/images/WhatsApp Image 2024-12-29 at 13.02.42_b9b4dbaa.jpg",
+    "/images/2024_03_30_11_21_19_IMG_1200.webp",
+    "/images/2024_07_26_21_27_56_47FA4CFD-FCDD-4AC3-94BF-AC5FD4CE820F.webp",
+    "/images/2024_03_30_11_21_19_IMG_1200.webp",
+    "/images/2026_02_27_10_52_34_IMG_5805.webp",
+    "/images/2025_10_01_10_59_58_IMG_2604(1).webp",
+    "/images/2025_07_23_06_19_23_IMG_0757.webp",
+    "/images/2024_12_18_10_08_44_IMG_4962.webp",
+    "/images/2024_11_28_09_44_28_IMG_4455.webp",
+    "/images/WhatsApp Image 2024-12-29 at 13.05.48_c650a197.webp",
+    "/images/WhatsApp Image 2024-12-29 at 13.05.37_9e691c01.webp",
+    "/images/WhatsApp Image 2024-12-29 at 13.03.27_9da2629c.webp",
+    "/images/WhatsApp Image 2024-12-29 at 13.02.42_b9b4dbaa.webp",
 ];
 
 // Customer Reviews Data
@@ -98,7 +98,7 @@ export default function AboutPage() {
 
       {/* HERO BANNER */}
       <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden pt-28 pb-16">
-        <div className="absolute inset-0 bg-[url('/images/places_to_visit.jpg')] bg-cover bg-center animate-hero-bg" />
+        <div className="absolute inset-0 bg-[url('/images/places_to_visit.webp')] bg-cover bg-center animate-hero-bg" />
         <div className="absolute inset-0 bg-slate-900/70" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-slate-900/40 to-blue-900/20" />
 
@@ -154,7 +154,7 @@ export default function AboutPage() {
           <ScrollReveal variant="slide-right" delay={120} className="lg:col-span-6">
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-slate-200 shadow-2xl bg-slate-100">
               <Image
-                src="/images/WhatsApp Image 2024-12-29 at 13.03.27_9da2629c.jpg"
+                src="/images/WhatsApp Image 2024-12-29 at 13.03.27_9da2629c.webp"
                 alt="Sri Lanka scenic tour travel"
                 fill
                 className="object-cover transition duration-700 hover:scale-105"

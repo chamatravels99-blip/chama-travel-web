@@ -13,7 +13,7 @@ export const coreServicesData: ServiceItem[] = [
     fullDesc:
       "Arrive in Sri Lanka with complete peace of mind. Your dedicated chauffeur guide tracks your incoming flight in real time, waits inside the air-conditioned arrival terminal with a personalized name-board, assists with your luggage, and whisks you straight to your hotel via the expressway. All highway tolls, fuel, and parking fees are completely included.",
     image:
-      "/images/airlinesl.jpg",
+      "/images/airlinesl.webp",
     imageAlt: "Airplane landing in tropical Sri Lanka for airport transfers",
     highlights: [
       "24/7 Live flight radar monitoring & flight delay protection (zero waiting surcharges)",
@@ -44,7 +44,7 @@ export const coreServicesData: ServiceItem[] = [
     fullDesc:
       "Enjoy the ultimate freedom to explore Sri Lanka at your own rhythm without navigating stressful traffic or train schedules. You get an impeccably maintained, fully-insured vehicle and a professional, government-certified tourist chauffeur guide. Driver overnight accommodation, daily meals, fuel, and expressway tolls are 100% taken care of by us.",
     image:
-      "/images/privite_taxi.jpg",
+      "/images/privite_taxi.webp",
     imageAlt: "Scenic road journey through Sri Lanka with private chauffeur vehicle",
     highlights: [
       "Modern A/C fleet: Sedans (1-3 Pax), Toyota KDH Vans (4-8 Pax), and Mini Buses (9-14 Pax)",
@@ -75,7 +75,7 @@ export const coreServicesData: ServiceItem[] = [
     fullDesc:
       "Whether you are planning an unforgettable 7-day family vacation, a romantic 10-day honeymoon, or a 14-day wildlife and heritage expedition, our travel specialists design every single day around your preferences. We coordinate temple visits, scenic train tickets, wildlife safaris, and boutique hotel bookings seamlessly.",
     image:
-      "/images/sigiriya_boat.jpg",
+      "/images/sigiriya_boat.webp",
     imageAlt: "Sigiriya Rock Fortress rising above Sri Lankan forest at sunrise",
     highlights: [
       "Tailored day-by-day itineraries matching your exact pace, group size, and favorite sights",
@@ -106,7 +106,7 @@ export const coreServicesData: ServiceItem[] = [
     fullDesc:
       "Make the most of limited time with our prompt day tours and excursion transfers. We cater to cruise ship passengers docking at Colombo, Galle, or Hambantota ports with guaranteed on-time return to ship, as well as vacationers looking for full-day trips to Sigiriya Rock, Kandy Tooth Temple, Udawalawe Elephant safaris, or Kithulgala whitewater rafting.",
     image:
-      "/images/galle_fort.JPG",
+      "/images/galle_fort.webp",
     imageAlt: "Wild elephant safari in Sri Lanka during a day trip excursion",
     highlights: [
       "Colombo, Galle & Hambantota Cruise Port Shore Excursions with guaranteed timely ship return",
@@ -140,7 +140,7 @@ export const fleetVehiclesData: FleetVehicle[] = [
     acType: "Climate Controlled A/C",
     bestFor: "Couples, Solo Travelers & Small Families",
     image:
-      "/images/toyota_corolla_car.jpg",
+      "/images/toyota_corolla_car.webp",
     imageAlt: "Comfortable air conditioned Toyota sedan for private travel in Sri Lanka",
     tag: "Most Popular for Couples",
     features: [
@@ -164,7 +164,7 @@ export const fleetVehiclesData: FleetVehicle[] = [
     acType: "Dual Front & Rear Overhead A/C",
     bestFor: "Families, Small Groups & Surf/Camera Travelers",
     image:
-      "/images/toyota_hiace.jpg",
+      "/images/toyota_hiace.webp",
     imageAlt: "Toyota KDH luxury passenger van with reclining seats for Sri Lanka tours",
     tag: "Best for Families & Groups",
     features: [
@@ -188,7 +188,7 @@ export const fleetVehiclesData: FleetVehicle[] = [
     acType: "Heavy-Duty Roof-Mounted Dual A/C",
     bestFor: "Extended Family Reunions & Tour Groups",
     image:
-      "/images/fuso_bus.jpg",
+      "/images/fuso_bus.webp",
     imageAlt: "Toyota Coaster tourist mini bus for large group travel across Sri Lanka",
     tag: "Maximum Luggage & Seating",
     features: [

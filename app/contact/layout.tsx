@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Reach our local Sri Lanka travel team 24/7 for custom tour quotes, chauffeur availability, and route advice.",
     url: "/contact",
-    images: ["/images/beach.jpg"],
+    images: ["/images/beach.webp"],
   },
 };
 

@@ -1304,7 +1304,7 @@ export default function AdminTourPackagesPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, image_url: e.target.value }))
                     }
-                    placeholder="https://... or /images/Ella_adventure.JPG"
+                    placeholder="https://... or /images/Ella_adventure.webp"
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
                   />
                 </div>

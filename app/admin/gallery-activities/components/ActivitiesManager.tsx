@@ -762,7 +762,7 @@ export default function ActivitiesManager({
                       required
                       value={form.image_url}
                       onChange={(e) => setForm((prev) => ({ ...prev, image_url: e.target.value }))}
-                      placeholder="https://... or /images/yala-leopard.jpg"
+                      placeholder="https://... or /images/yala-leopard.webp"
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
                     />
                   </div>

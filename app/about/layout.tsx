@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Learn about our friendly local chauffeur guides, private fleet, transparent pricing, and 5-star traveler reviews across Sri Lanka.",
     url: "/about",
-    images: ["/images/places_to_visit.jpg"],
+    images: ["/images/places_to_visit.webp"],
   },
 };
 

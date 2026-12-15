@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description:
       "Explore Sri Lanka's best destinations, visiting seasons, highlights, and private chauffeur-guided routes.",
     url: "/destinations",
-    images: ["/images/Sigiriya.jpeg"],
+    images: ["/images/Sigiriya.webp"],
   },
 };
 
