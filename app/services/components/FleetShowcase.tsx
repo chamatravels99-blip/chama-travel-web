@@ -1,14 +1,28 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { fleetVehiclesData, whatsappNumber } from "../servicesData";
-import { FleetVehicle, VehicleCategory } from "../types";
+import { FleetVehicle } from "../types";
 
-interface FleetShowcaseProps {
-  onSelectVehicleForQuote: (vehicleCategory: VehicleCategory) => void;
+function getVehicleBookingHref(vehicle: FleetVehicle): string {
+  const key = `${vehicle.id} ${vehicle.name} ${vehicle.category}`.toLowerCase();
+  if (key.includes("mini-bus") || key.includes("mini bus") || key.includes("coaster") || key.includes("bus")) {
+    return "/booking?vehicle=minibus";
+  }
+  if (key.includes("suv") || key.includes("prado") || key.includes("4x4")) {
+    return "/booking?vehicle=suv";
+  }
+  if (key.includes("van") || key.includes("kdh") || key.includes("hiace")) {
+    return "/booking?vehicle=van";
+  }
+  if (key.includes("sedan") || key.includes("car") || key.includes("axio") || key.includes("prius")) {
+    return "/booking?vehicle=sedan";
+  }
+  return `/booking?vehicle=${encodeURIComponent(vehicle.id)}`;
 }
 
-export default function FleetShowcase({ onSelectVehicleForQuote }: FleetShowcaseProps) {
+export default function FleetShowcase() {
   return (
     <section
       id="fleet-showcase"
@@ -141,14 +155,13 @@ export default function FleetShowcase({ onSelectVehicleForQuote }: FleetShowcase
 
               {/* Action Buttons Footer */}
               <div className="p-6 pt-0 space-y-2.5">
-                {/* Drawer Booking Button */}
-                <button
-                  type="button"
-                  onClick={() => onSelectVehicleForQuote(vehicle.category)}
-                  className="w-full cursor-pointer rounded-full bg-blue-600 py-3 text-center text-xs font-bold text-white shadow-md shadow-blue-900/20 transition hover:bg-blue-500 sm:text-sm"
+                {/* Direct Booking Wizard Button */}
+                <Link
+                  href={getVehicleBookingHref(vehicle)}
+                  className="block w-full rounded-full bg-blue-600 py-3 text-center text-xs font-bold text-white shadow-md shadow-blue-900/20 transition hover:bg-blue-500 sm:text-sm"
                 >
-                  Select & Request Quote
-                </button>
+                  Select &amp; Request Quote
+                </Link>
 
                 {/* Direct Pre-populated WhatsApp Reservation Button */}
                 <a

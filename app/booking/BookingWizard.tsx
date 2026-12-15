@@ -194,18 +194,87 @@ function isFutureColomboInstant(date: string, time: string): boolean {
 
 function preferredCategoryCode(preference: string, categories: VehicleCategoryOption[]): string {
   const normalized = preference.trim().toLowerCase();
-  if (!normalized) return '';
-  const direct = categories.find((c) => c.code.toLowerCase() === normalized);
-  if (direct) return direct.code;
-  const alias =
-    normalized.includes('mini') || normalized.includes('coaster') || normalized.includes('bus')
-      ? 'mini_bus'
-      : normalized.includes('van') || normalized.includes('kdh') || normalized.includes('suv')
-        ? 'luxury_van'
-        : normalized.includes('sedan') || normalized.includes('car')
-          ? 'sedan'
-          : '';
-  return categories.find((c) => c.code === alias)?.code ?? '';
+  if (!normalized || categories.length === 0) return '';
+
+  const exact = categories.find(
+    (c) => c.code.toLowerCase() === normalized || c.display_name.toLowerCase() === normalized
+  );
+  if (exact) return exact.code;
+
+  const partial = categories.find(
+    (c) =>
+      c.code.toLowerCase().includes(normalized) ||
+      c.display_name.toLowerCase().includes(normalized)
+  );
+  if (partial) return partial.code;
+
+  if (
+    normalized.includes('minibus') ||
+    normalized.includes('mini-bus') ||
+    normalized.includes('mini_bus') ||
+    normalized.includes('mini') ||
+    normalized.includes('coaster') ||
+    normalized.includes('rosa') ||
+    normalized.includes('bus')
+  ) {
+    return (
+      categories.find(
+        (c) =>
+          c.code.toLowerCase().includes('bus') ||
+          c.display_name.toLowerCase().includes('bus')
+      )?.code ?? ''
+    );
+  }
+
+  if (
+    normalized.includes('suv') ||
+    normalized.includes('4x4') ||
+    normalized.includes('prado') ||
+    normalized.includes('montero')
+  ) {
+    return (
+      categories.find(
+        (c) =>
+          c.code.toLowerCase().includes('suv') ||
+          c.display_name.toLowerCase().includes('suv') ||
+          c.code.toLowerCase().includes('4x4')
+      )?.code ??
+      categories.find((c) => c.code === 'hiace_van_kdh_flat_roof' || c.code === 'luxury_van')
+        ?.code ??
+      ''
+    );
+  }
+
+  if (normalized.includes('van') || normalized.includes('kdh') || normalized.includes('hiace')) {
+    return (
+      categories.find((c) => c.code === 'luxury_van')?.code ??
+      categories.find(
+        (c) =>
+          c.code.toLowerCase().includes('van') ||
+          c.code.toLowerCase().includes('kdh') ||
+          c.display_name.toLowerCase().includes('van')
+      )?.code ??
+      ''
+    );
+  }
+
+  if (
+    normalized.includes('sedan') ||
+    normalized.includes('car') ||
+    normalized.includes('axio') ||
+    normalized.includes('prius')
+  ) {
+    return (
+      categories.find(
+        (c) =>
+          c.code.toLowerCase().includes('sedan') ||
+          c.display_name.toLowerCase().includes('sedan') ||
+          c.display_name.toLowerCase().includes('car')
+      )?.code ?? ''
+    );
+  }
+
+  return '';
 }
 
 interface VehicleCardMeta {
@@ -392,6 +461,17 @@ export default function BookingWizard({
     container.scrollTo({ left: targetLeft, behavior: 'smooth' });
     setActiveCarouselIndex(clamped);
   }, []);
+
+  // Automatically scroll the selected vehicle card into view when entering Step 2
+  useEffect(() => {
+    if (step !== 2 || categories.length === 0 || !selectedCategoryCode) return;
+    const selectedIndex = categories.findIndex((c) => c.code === selectedCategoryCode);
+    if (selectedIndex < 0) return;
+    const timer = window.setTimeout(() => {
+      scrollCarouselTo(selectedIndex);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [step, categories, selectedCategoryCode, scrollCarouselTo]);
 
   // Step 3: Contact Details
   const [name, setName] = useState(initialValues?.name ?? '');
@@ -1204,16 +1284,29 @@ export default function BookingWizard({
         <div className="grid gap-6 lg:grid-cols-12 items-start">
           {/* Left Column: DISTANCE Header + Ride Details Form */}
           <div className="lg:col-span-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <span className="text-[11px] font-black uppercase tracking-widest text-blue-700">
                   DISTANCE
                 </span>
                 <h2 className="text-lg font-black text-slate-900">Enter Ride Details</h2>
               </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
-                Step 1 of 4
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {Boolean(initialValues?.vehicle_type) &&
+                  (() => {
+                    const preselected = categories.find((c) => c.code === selectedCategoryCode);
+                    if (!preselected) return null;
+                    return (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-800 ring-1 ring-blue-200">
+                        <Car className="h-3.5 w-3.5 text-blue-600" />
+                        Selected Vehicle: {preselected.display_name}
+                      </span>
+                    );
+                  })()}
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+                  Step 1 of 4
+                </span>
+              </div>
             </div>
 
             <div className="space-y-4">

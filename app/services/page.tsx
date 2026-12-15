@@ -1,43 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import Footer from "../components/Footer";
 import ToursNavbar from "../tours/components/ToursNavbar";
 import CoreServices from "./components/CoreServices";
 import FleetShowcase from "./components/FleetShowcase";
-import QuickQuoteDrawer from "./components/QuickQuoteDrawer";
 import ServiceGuarantees from "./components/ServiceGuarantees";
 import ServicesFAQ from "./components/ServicesFAQ";
 import { whatsappNumber } from "./servicesData";
-import { ServiceType, VehicleCategory } from "./types";
 
 export default function ServicesPage() {
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedService, setSelectedService] = useState<ServiceType>("Airport Transfers");
-  const [selectedServiceTitle, setSelectedServiceTitle] = useState(
-    "Airport Transfers (BIA Katunayake / Mattala)"
-  );
-  const [selectedVehicle, setSelectedVehicle] = useState<VehicleCategory>(
-    "Sedan (Toyota Axio/Prius)"
-  );
-
-  const handleOpenDrawerWithService = (serviceType: ServiceType, serviceTitle: string) => {
-    setSelectedService(serviceType);
-    setSelectedServiceTitle(serviceTitle);
-    setIsDrawerOpen(true);
-  };
-
-  const handleOpenDrawerWithVehicle = (vehicleCategory: VehicleCategory) => {
-    setSelectedService("Islandwide Private Vehicle Hire");
-    setSelectedServiceTitle("Islandwide Private Vehicle Hire with Driver-Guide");
-    setSelectedVehicle(vehicleCategory);
-    setIsDrawerOpen(true);
-  };
-
-  const handleOpenGenericDrawer = () => {
-    setIsDrawerOpen(true);
-  };
-
   return (
     <div className="min-h-screen bg-white text-zinc-900 flex flex-col selection:bg-blue-600 selection:text-white">
       {/* Shared Glassmorphic Header Navigation */}
@@ -68,10 +40,10 @@ export default function ServicesPage() {
       {/* Main Content Area */}
       <main className="flex-1">
         {/* Core Services Breakdown Section */}
-        <CoreServices onSelectServiceForQuote={handleOpenDrawerWithService} />
+        <CoreServices />
 
         {/* Our Fleet Showcase (Vehicles Available) */}
-        <FleetShowcase onSelectVehicleForQuote={handleOpenDrawerWithVehicle} />
+        <FleetShowcase />
 
         {/* Why Choose Us & Service Guarantee Badges */}
         <ServiceGuarantees />
@@ -91,13 +63,12 @@ export default function ServicesPage() {
             </p>
 
             <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4">
-              <button
-                type="button"
-                onClick={handleOpenGenericDrawer}
-                className="w-full cursor-pointer rounded-full bg-white px-8 py-3.5 text-center text-sm font-black text-blue-700 shadow-xl transition hover:bg-blue-50 sm:w-auto"
+              <Link
+                href="/booking"
+                className="w-full rounded-full bg-white px-8 py-3.5 text-center text-sm font-black text-blue-700 shadow-xl transition hover:bg-blue-50 sm:w-auto"
               >
-                Request Quote via Form →
-              </button>
+                Book / Request Quote Now →
+              </Link>
 
               <a
                 href={`https://wa.me/${whatsappNumber}?text=Hello%20Chama%20Travels%2C%20I%20would%20like%20to%20get%20a%20quote%20for%20private%20vehicle%20hire%20and%20airport%20transfer.`}
@@ -122,15 +93,6 @@ export default function ServicesPage() {
         {/* Services FAQ */}
         <ServicesFAQ />
       </main>
-
-      {/* Interactive Booking / Quick Quote CTA Drawer */}
-      <QuickQuoteDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        initialServiceType={selectedService}
-        initialVehicleCategory={selectedVehicle}
-        serviceTitle={selectedServiceTitle}
-      />
 
       {/* Floating WhatsApp Quick Action Button */}
       <a

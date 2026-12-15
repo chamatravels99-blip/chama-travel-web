@@ -61,7 +61,8 @@ function parseInitialValues(searchParams: BookingSearchParams): BookingWizardIni
   const destinationParam = singleValue(searchParams.destination, 200);
   const serviceParam =
     singleValue(searchParams.service, 40) || singleValue(searchParams.service_type, 40);
-  const vehicleType = singleValue(searchParams.vehicle_type, 40);
+  const vehicleType =
+    singleValue(searchParams.vehicle, 60) || singleValue(searchParams.vehicle_type, 60);
   const rawPassengers = Number(singleValue(searchParams.passengers, 3));
   const rawLuggage = Number(singleValue(searchParams.luggage, 3));
   const rawCurrency = singleValue(searchParams.currency, 3).toUpperCase();

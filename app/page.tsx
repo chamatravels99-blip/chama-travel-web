@@ -1,9 +1,11 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Destinations from "./components/Destinations";
 import Footer from "./components/Footer";
 import ScrollReveal from "./components/ScrollReveal";
+import { coreServicesData } from "./services/servicesData";
 import TourModal from "./tours/components/TourModal";
 import ToursNavbar from "./tours/components/ToursNavbar";
 import { mapRowToTour, PublicTourPackageRow, toursData } from "./tours/toursData";
@@ -338,57 +340,118 @@ export default function Home() {
       {/* ================= SERVICES ================= */}
       <section
         id="services"
-        className="bg-slate-50 bg-[radial-gradient(ellipse_at_top,rgba(219,234,254,0.5),transparent_65%)] px-6 py-20 lg:px-8"
+        className="bg-slate-50 bg-[radial-gradient(ellipse_at_top,rgba(219,234,254,0.5),transparent_65%)] px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mx-auto max-w-7xl">
-          <ScrollReveal variant="fade-up" className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-blue-600">
-              Our Services
-            </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <ScrollReveal variant="fade-up" className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-600 sm:text-sm">
+                Our Services
+              </p>
 
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-              Travel Made Simple
-            </h2>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                Tailored Sri Lanka Travel &amp; Transfer Services
+              </h2>
 
-            <p className="mt-4 leading-7 text-zinc-600">
-              From airport pickup to complete Sri Lanka tours, we make your
-              journey comfortable and stress-free.
-            </p>
-          </ScrollReveal>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-600 sm:text-base">
+                From 24/7 airport pickups and private chauffeur hires to custom
+                round tours and day excursions, travel across Sri Lanka with
+                complete comfort and transparent flat rates.
+              </p>
+            </ScrollReveal>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                title: "Airport Transfers",
-                text: "Comfortable airport pickup and drop-off anywhere in Sri Lanka.",
-              },
-              {
-                title: "Sri Lanka Tours",
-                text: "Private and customizable tours designed around your plans.",
-              },
-              {
-                title: "Vehicle Rental",
-                text: "Reliable vehicles with friendly and experienced drivers.",
-              },
-              {
-                title: "Local Experiences",
-                text: "Discover culture, food, nature and hidden places with local guidance.",
-              },
-            ].map((service, index) => (
-              <ScrollReveal key={service.title} variant="fade-up" delay={index * 80} className="h-full">
-                <div className="h-full min-h-56 rounded-3xl border border-white/90 bg-white/80 p-7 shadow-[0_14px_36px_rgba(15,23,42,0.07)] backdrop-blur-md transition duration-300 ease-out motion-reduce:transition-none md:hover:-translate-y-1.5 md:hover:border-blue-200 md:hover:bg-white md:hover:shadow-[0_20px_45px_rgba(37,99,235,0.14)]">
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/30 bg-blue-600 text-lg font-bold text-white shadow-md shadow-blue-900/20 ring-1 ring-white/70">
-                    ✓
-                  </div>
+            <ScrollReveal variant="fade-up" delay={80}>
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-900 hover:underline"
+              >
+                Explore All Services →
+              </Link>
+            </ScrollReveal>
+          </div>
 
-                  <h3 className="text-xl font-bold">{service.title}</h3>
+          <p className="mt-6 text-xs font-bold text-slate-500 lg:hidden">
+            ← Swipe to explore services →
+          </p>
 
-                  <p className="mt-3 leading-7 text-zinc-600">
-                    {service.text}
-                  </p>
-                </div>
-              </ScrollReveal>
-            ))}
+          <div className="mt-3 lg:mt-10 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 scroll-smooth no-scrollbar lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:pb-0">
+            {coreServicesData.map((service, index) => {
+              const serviceQuery =
+                service.id === "airport-transfers"
+                  ? "airport_pickup"
+                  : service.id === "private-vehicle-hire"
+                    ? "point_to_point"
+                    : service.id === "round-tours"
+                      ? "chauffeur_tour"
+                      : "day_trip";
+              const detailsHref =
+                service.id === "round-tours" ? "/tours" : "/services#core-services";
+
+              return (
+                <ScrollReveal
+                  key={service.id}
+                  variant="fade-up"
+                  delay={index * 70}
+                  className="w-[84vw] max-w-[320px] shrink-0 snap-center lg:w-auto lg:max-w-none flex"
+                >
+                  <article className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl">
+                    {/* Top Cover Image + Dark Pill Badge */}
+                    <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                      <Image
+                        src={service.image}
+                        alt={service.imageAlt}
+                        fill
+                        sizes="(max-width: 1024px) 320px, 25vw"
+                        className="object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+                        {service.badge}
+                      </span>
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3 className="text-base sm:text-lg font-bold leading-snug text-slate-900 transition group-hover:text-blue-600">
+                        {service.title}
+                      </h3>
+
+                      <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                        {service.shortDesc}
+                      </p>
+
+                      {/* 3 Green-Checkmark Highlights */}
+                      <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3">
+                        {service.highlights.slice(0, 3).map((highlight, i) => (
+                          <li
+                            key={i}
+                            className="flex items-center gap-1.5 text-[11px] text-slate-700"
+                          >
+                            <span className="shrink-0 font-bold text-emerald-600">✓</span>
+                            <span className="truncate">{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* Bottom Action Bar */}
+                      <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4">
+                        <Link
+                          href={detailsHref}
+                          className="text-xs font-bold text-blue-600 hover:underline"
+                        >
+                          View Details →
+                        </Link>
+                        <Link
+                          href={`/booking?service=${serviceQuery}`}
+                          className="rounded-full bg-blue-50 px-3.5 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-600 hover:text-white"
+                        >
+                          Quick Quote
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                </ScrollReveal>
+              );
+            })}
           </div>
         </div>
       </section>

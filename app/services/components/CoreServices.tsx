@@ -1,18 +1,26 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { coreServicesData, whatsappNumber } from "../servicesData";
-import { ServiceItem } from "../types";
 
-interface CoreServicesProps {
-  onSelectServiceForQuote: (
-    serviceType: ServiceItem["serviceType"],
-    serviceTitle: string
-  ) => void;
+function getServiceBookingHref(serviceId: string): string {
+  switch (serviceId) {
+    case "airport-transfers":
+      return "/booking?service=airport_pickup";
+    case "private-vehicle-hire":
+      return "/booking?service=point_to_point";
+    case "round-tours":
+      return "/booking?service=chauffeur_tour";
+    case "day-trips-excursions":
+      return "/booking?service=day_trip";
+    default:
+      return "/booking";
+  }
 }
 
-export default function CoreServices({ onSelectServiceForQuote }: CoreServicesProps) {
+export default function CoreServices() {
   const [selectedServiceId, setSelectedServiceId] = useState<string>(coreServicesData[0].id);
 
   const activeService =
@@ -129,13 +137,12 @@ export default function CoreServices({ onSelectServiceForQuote }: CoreServicesPr
 
               {/* Actions */}
               <div className="mt-8 flex flex-wrap items-center gap-3 pt-6 border-t border-zinc-100">
-                <button
-                  type="button"
-                  onClick={() => onSelectServiceForQuote(activeService.serviceType, activeService.title)}
-                  className="cursor-pointer rounded-full bg-blue-600 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-blue-900/20 transition hover:bg-blue-500 sm:text-sm"
+                <Link
+                  href={getServiceBookingHref(activeService.id)}
+                  className="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-blue-900/20 transition hover:bg-blue-500 sm:text-sm"
                 >
                   Book / Request Quote Now →
-                </button>
+                </Link>
 
                 <a
                   href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -213,16 +220,13 @@ export default function CoreServices({ onSelectServiceForQuote }: CoreServicesPr
                   <span className="text-xs font-bold text-blue-600 group-hover:underline">
                     View Details →
                   </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectServiceForQuote(service.serviceType, service.title);
-                    }}
-                    className="cursor-pointer rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition"
+                  <Link
+                    href={getServiceBookingHref(service.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition"
                   >
                     Quick Quote
-                  </button>
+                  </Link>
                 </div>
               </div>
             );
