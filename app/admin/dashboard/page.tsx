@@ -121,17 +121,38 @@ export default function AdminDashboard() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/operations/bookings', { cache: 'no-store' });
-      const result = (await response.json()) as {
+      let response = await fetch('/api/operations/bookings', { cache: 'no-store' });
+      if (response.status === 503) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        response = await fetch('/api/operations/bookings', { cache: 'no-store' });
+      }
+      let result: {
         success?: boolean;
         error?: string;
         data?: {
           bookings: Booking[];
           resources: { drivers: Driver[]; vehicles: Vehicle[] };
         };
-      };
-      if (!response.ok || !result.success || !result.data) {
-        throw new Error(result.error || 'Operations data could not be loaded.');
+      } | null = null;
+      try {
+        result = (await response.json()) as {
+          success?: boolean;
+          error?: string;
+          data?: {
+            bookings: Booking[];
+            resources: { drivers: Driver[]; vehicles: Vehicle[] };
+          };
+        };
+      } catch {
+        result = null;
+      }
+      if (!response.ok || !result?.success || !result.data) {
+        throw new Error(
+          result?.error ||
+            (response.status === 503
+              ? 'Operations service is temporarily busy. Please click Refresh.'
+              : 'Operations data could not be loaded.')
+        );
       }
       setBookings(result.data.bookings);
       setDrivers(result.data.resources.drivers);
@@ -265,6 +286,7 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Link
               href="/admin/bookings"
+              prefetch={false}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-800"
             >
               <Clipboard className="h-4 w-4" /> Open Bookings Center
@@ -272,12 +294,14 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-2 gap-2 sm:contents">
               <Link
                 href="/admin/fleet"
+                prefetch={false}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
               >
                 Fleet &amp; Drivers
               </Link>
               <Link
                 href="/admin/payments"
+                prefetch={false}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
               >
                 Payments &amp; Ledger

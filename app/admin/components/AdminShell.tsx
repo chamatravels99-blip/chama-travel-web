@@ -165,6 +165,7 @@ export default function AdminShell({ children, email, displayName, roles }: Admi
               <Link
                 key={label}
                 href={href}
+                prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 title={collapsed && !isMobile ? label : undefined}
                 onClick={() => setMobileOpen(false)}
