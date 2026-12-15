@@ -468,6 +468,7 @@ export default function BookingWizard({
         body: JSON.stringify({
           service_type: serviceType,
           currency,
+          trip_direction: tripDirection,
           days: Math.max(1, days),
           passengers: totalPassengers,
           legs: 1,
@@ -486,7 +487,7 @@ export default function BookingWizard({
     } finally {
       setQuotesLoading(false);
     }
-  }, [serviceType, currency, days, totalPassengers, effectiveDistanceKm]);
+  }, [serviceType, currency, tripDirection, days, totalPassengers, effectiveDistanceKm]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

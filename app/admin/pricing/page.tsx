@@ -19,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 
+type TripDirectionScope = 'all' | 'one_way' | 'return';
+
 type PricingRule = {
   id: string;
   package_id?: string;
@@ -28,6 +30,7 @@ type PricingRule = {
   unit: string;
   amount: number;
   included_km_per_day?: number | null;
+  trip_direction?: TripDirectionScope | null;
   min_quantity: number | null;
   max_quantity: number | null;
   is_active: boolean;
@@ -68,6 +71,7 @@ type QuotePreviewLine = {
   rule_id: string;
   rule_type: string;
   unit: string;
+  trip_direction?: TripDirectionScope;
   category_id: string | null;
   category_name: string;
   quantity: number;
@@ -92,6 +96,7 @@ type QuotePreviewResult = {
   inputs?: {
     service_type?: string;
     category_id?: string | null;
+    trip_direction?: 'one_way' | 'return';
     days?: number;
     passengers?: number;
     legs?: number;
@@ -120,6 +125,34 @@ const UNIT_OPTIONS = [
   { value: 'passenger', label: 'Per Passenger' },
   { value: 'leg', label: 'Per Trip Leg' },
 ] as const;
+
+const TRIP_DIRECTION_OPTIONS: Array<{ value: TripDirectionScope; label: string }> = [
+  { value: 'all', label: 'All Trips (One-Way & Return)' },
+  { value: 'one_way', label: 'One-Way Trips Only' },
+  { value: 'return', label: 'Return (Up & Down) Trips Only' },
+];
+
+function tripDirectionLabel(value?: string | null) {
+  switch (value) {
+    case 'one_way':
+      return 'One-Way';
+    case 'return':
+      return 'Return (Up & Down)';
+    default:
+      return 'All Trips';
+  }
+}
+
+function tripDirectionBadgeClass(value?: string | null) {
+  switch (value) {
+    case 'return':
+      return 'bg-indigo-50 text-indigo-800 ring-indigo-600/20';
+    case 'one_way':
+      return 'bg-sky-50 text-sky-800 ring-sky-600/20';
+    default:
+      return 'bg-slate-100 text-slate-700 ring-slate-400/20';
+  }
+}
 
 function serviceLabel(value: string) {
   return SERVICE_OPTIONS.find((s) => s.value === value)?.label ?? value.replaceAll('_', ' ');
@@ -182,6 +215,7 @@ export default function PricingPage() {
     unit: 'booking',
     amount: '',
     included_km_per_day: '',
+    trip_direction: 'all' as TripDirectionScope,
     min_quantity: '',
     max_quantity: '',
     is_active: true,
@@ -206,6 +240,7 @@ export default function PricingPage() {
   const [simService, setSimService] = useState('airport_transfer');
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simCurrency, setSimCurrency] = useState<'LKR' | 'USD'>('LKR');
+  const [simTripDirection, setSimTripDirection] = useState<'one_way' | 'return'>('one_way');
   const [simDays, setSimDays] = useState('1');
   const [simPassengers, setSimPassengers] = useState('2');
   const [simLegs, setSimLegs] = useState('1');
@@ -324,6 +359,7 @@ export default function PricingPage() {
       unit: 'booking',
       amount: '',
       included_km_per_day: '',
+      trip_direction: 'all',
       min_quantity: '',
       max_quantity: '',
       is_active: true,
@@ -345,6 +381,7 @@ export default function PricingPage() {
         rule.unit === 'day' && Number(rule.included_km_per_day ?? 0) > 0
           ? String(rule.included_km_per_day)
           : '',
+      trip_direction: (rule.trip_direction ?? 'all') as TripDirectionScope,
       min_quantity: rule.min_quantity === null ? '' : String(rule.min_quantity),
       max_quantity: rule.max_quantity === null ? '' : String(rule.max_quantity),
       is_active: rule.is_active,
@@ -431,6 +468,7 @@ export default function PricingPage() {
           unit: ruleForm.unit,
           amount: amt.toFixed(2),
           included_km_per_day: ruleForm.unit === 'day' ? includedKm.toFixed(2) : '0',
+          trip_direction: ruleForm.trip_direction,
           min_quantity: minQ,
           max_quantity: maxQ,
           is_active: ruleForm.is_active,
@@ -468,6 +506,7 @@ export default function PricingPage() {
           amount: Number(rule.amount).toFixed(2),
           included_km_per_day:
             rule.unit === 'day' ? Number(rule.included_km_per_day ?? 0).toFixed(2) : '0',
+          trip_direction: rule.trip_direction ?? 'all',
           min_quantity: rule.min_quantity,
           max_quantity: rule.max_quantity,
           is_active: !rule.is_active,
@@ -636,6 +675,7 @@ export default function PricingPage() {
           service_type: simService,
           category_id: simCategoryId || null,
           currency: simCurrency,
+          trip_direction: simTripDirection,
           days: Math.max(1, Number(simDays) || 1),
           passengers: Math.max(1, Math.round(Number(simPassengers) || 1)),
           legs: Math.max(1, Math.round(Number(simLegs) || 1)),
@@ -899,7 +939,35 @@ export default function PricingPage() {
             />
           </label>
 
-          <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
+          <div className="sm:col-span-2 lg:col-span-2">
+            <span className="block text-xs font-bold text-slate-700">Trip Direction</span>
+            <div className="mt-1 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-300 bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setSimTripDirection('one_way')}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                  simTripDirection === 'one_way'
+                    ? 'bg-blue-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                One-Way
+              </button>
+              <button
+                type="button"
+                onClick={() => setSimTripDirection('return')}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                  simTripDirection === 'return'
+                    ? 'bg-indigo-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                Return (Up &amp; Down)
+              </button>
+            </div>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-1 flex justify-end">
             <button
               type="submit"
               disabled={simLoading}
@@ -1060,7 +1128,16 @@ export default function PricingPage() {
                   return (
                     <tr key={rule.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3.5">
-                        <p className="font-extrabold text-slate-900">{rule.rule_type}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-extrabold text-slate-900">{rule.rule_type}</p>
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${tripDirectionBadgeClass(
+                              rule.trip_direction
+                            )}`}
+                          >
+                            {tripDirectionLabel(rule.trip_direction)}
+                          </span>
+                        </div>
                         <p className="mt-0.5 text-[11px] text-slate-500">
                           {serviceLabel(rule.service_type)} · <span className="font-semibold">{rule.package_name}</span> ({rule.package_code})
                         </p>
@@ -1162,7 +1239,16 @@ export default function PricingPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-black text-slate-900">{rule.rule_type}</h3>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-sm font-black text-slate-900">{rule.rule_type}</h3>
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${tripDirectionBadgeClass(
+                            rule.trip_direction
+                          )}`}
+                        >
+                          {tripDirectionLabel(rule.trip_direction)}
+                        </span>
+                      </div>
                       <p className="text-xs text-slate-500">
                         {serviceLabel(rule.service_type)} · {rule.package_name}
                       </p>
@@ -1353,6 +1439,29 @@ export default function PricingPage() {
                         </option>
                       ))}
                     </select>
+                  </label>
+
+                  <label className="block text-xs font-bold text-slate-700 sm:col-span-2">
+                    Trip Direction *
+                    <select
+                      value={ruleForm.trip_direction}
+                      onChange={(e) =>
+                        setRuleForm({
+                          ...ruleForm,
+                          trip_direction: e.target.value as TripDirectionScope,
+                        })
+                      }
+                      className="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-semibold text-slate-900"
+                    >
+                      {TRIP_DIRECTION_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mt-1 block text-[11px] font-medium text-slate-500">
+                      Direction-specific rules (e.g., Return KM rate) override &ldquo;All Trips&rdquo; rules for the same charge unit.
+                    </span>
                   </label>
 
                   <label className="block text-xs font-bold text-slate-700">

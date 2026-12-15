@@ -947,6 +947,7 @@ export default function AdminBookingsPage() {
           body: JSON.stringify({
             service_type: mappedService,
             currency: manualCurrency,
+            trip_direction: manualTripDirection,
             days: manualCalculatedDays,
             passengers: Math.max(1, Number(manualPassengers) || 1),
             legs: 1,
@@ -986,6 +987,7 @@ export default function AdminBookingsPage() {
     showManualBookingModal,
     manualServiceType,
     manualCurrency,
+    manualTripDirection,
     manualCalculatedDays,
     manualPassengers,
     manualEffectiveDistanceKm,

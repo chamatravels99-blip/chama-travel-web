@@ -16,6 +16,8 @@ const SERVICE_TYPE_ALIASES: Record<string, string> = {
   custom: 'custom',
 };
 const ALLOWED_UNITS = new Set(['booking', 'leg', 'passenger', 'day', 'km']);
+const ALLOWED_RULE_DIRECTIONS = new Set(['all', 'one_way', 'return']);
+const ALLOWED_PREVIEW_DIRECTIONS = new Set(['one_way', 'return']);
 
 function optionalUuid(value: unknown) {
   if (value === null || value === undefined || value === '') return null;
@@ -72,11 +74,17 @@ export async function POST(request: Request) {
       const passengers = Number(input.passengers ?? 1);
       const legs = Number(input.legs ?? 1);
       const km = Number(input.km ?? 0);
+      const rawTripDirection =
+        typeof input.trip_direction === 'string'
+          ? input.trip_direction.trim().toLowerCase()
+          : 'one_way';
+      const tripDirection = rawTripDirection || 'one_way';
 
       if (
         !SERVICE_TYPES.has(serviceType) ||
         categoryId === undefined ||
         !['LKR', 'USD'].includes(currency) ||
+        !ALLOWED_PREVIEW_DIRECTIONS.has(tripDirection) ||
         !Number.isFinite(days) || days < 1 || days > 365 ||
         !Number.isInteger(passengers) || passengers < 1 || passengers > 50 ||
         !Number.isInteger(legs) || legs < 1 || legs > 20 ||
@@ -93,6 +101,7 @@ export async function POST(request: Request) {
         p_passengers: passengers,
         p_legs: legs,
         p_km: km,
+        p_trip_direction: tripDirection,
       });
 
       if (error) {
@@ -232,6 +241,10 @@ export async function POST(request: Request) {
           : String(input.max_quantity).trim();
       const amount = Number(amountText);
       const includedKmPerDay = unit === 'day' ? Number(includedKmText) : 0;
+      const tripDirection =
+        typeof input.trip_direction === 'string' && input.trip_direction.trim()
+          ? input.trip_direction.trim().toLowerCase()
+          : 'all';
       const minQuantity = minText === null ? null : Number(minText);
       const maxQuantity = maxText === null ? null : Number(maxText);
 
@@ -243,6 +256,7 @@ export async function POST(request: Request) {
         ruleType.length < 2 ||
         ruleType.length > 80 ||
         !ALLOWED_UNITS.has(unit) ||
+        !ALLOWED_RULE_DIRECTIONS.has(tripDirection) ||
         !/^\d{1,10}(?:\.\d{1,2})?$/.test(amountText) ||
         !Number.isFinite(amount) ||
         amount < 0 ||
@@ -260,7 +274,7 @@ export async function POST(request: Request) {
           {
             success: false,
             error:
-              'Pricing rule details are invalid. Check amount, unit, included KM per day, and quantity bounds.',
+              'Pricing rule details are invalid. Check amount, unit, trip direction, included KM per day, and quantity bounds.',
           },
           { status: 400 }
         );
@@ -277,6 +291,7 @@ export async function POST(request: Request) {
         p_max_quantity: maxQuantity,
         p_is_active: input.is_active,
         p_included_km_per_day: includedKmPerDay,
+        p_trip_direction: tripDirection,
       });
       if (error) {
         console.error('Pricing rule update failed.', error.code, error.message);

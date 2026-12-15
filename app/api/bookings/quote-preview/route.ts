@@ -68,10 +68,16 @@ export async function POST(request: Request) {
     const passengers = Number(input.passengers ?? 1);
     const legs = Number(input.legs ?? 1);
     const km = Number(input.km ?? 0);
+    const rawTripDirection =
+      typeof input.trip_direction === 'string'
+        ? input.trip_direction.trim().toLowerCase()
+        : 'one_way';
+    const tripDirection = rawTripDirection || 'one_way';
 
     if (
       !normalizedServiceType ||
       !['LKR', 'USD'].includes(currency) ||
+      !['one_way', 'return'].includes(tripDirection) ||
       !Number.isFinite(days) ||
       days < 1 ||
       days > 365 ||
@@ -99,6 +105,7 @@ export async function POST(request: Request) {
       p_passengers: passengers,
       p_legs: legs,
       p_km: Math.round(km * 100) / 100,
+      p_trip_direction: tripDirection,
     });
 
     if (error) {
