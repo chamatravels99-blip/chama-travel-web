@@ -7,6 +7,7 @@ import BookingBillingPanel from './BookingBillingPanel';
 import GoogleLocationInput from '@/app/components/GoogleLocationInput';
 import {
   calculateRouteMetrics,
+  formatDurationHoursMinutes,
   type LatLngPoint,
   type SelectedLocation,
 } from '@/lib/google-maps-client';
@@ -19,6 +20,8 @@ import {
 import { getGuestQuoteLinkState } from '@/lib/guest-quote-link';
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Calendar,
   Car,
   Check,
@@ -34,6 +37,7 @@ import {
   MapPin,
   Plus,
   RefreshCw,
+  Repeat,
   Search,
   User,
   UserPlus,
@@ -71,6 +75,10 @@ type Booking = {
   customer_phone: string;
   service_type: string;
   journey_type: string;
+  trip_direction?: 'one_way' | 'return';
+  route_stops?: string[];
+  days?: number | null;
+  estimated_duration?: string | null;
   booking_status: string;
   currency: string;
   passenger_count: number;
@@ -401,8 +409,12 @@ export default function AdminBookingsPage() {
   const [manualAgreedAmount, setManualAgreedAmount] = useState('');
   const [manualPickupCoords, setManualPickupCoords] = useState<LatLngPoint | null>(null);
   const [manualDropoffCoords, setManualDropoffCoords] = useState<LatLngPoint | null>(null);
+  const [manualTripDirection, setManualTripDirection] = useState<'one_way' | 'return'>('one_way');
+  const [manualRouteStops, setManualRouteStops] = useState<
+    Array<{ id: string; address: string; coords: LatLngPoint | null }>
+  >([]);
   const [manualDistanceKm, setManualDistanceKm] = useState<number>(0);
-  const [manualDurationText, setManualDurationText] = useState<string>('');
+  const [manualDurationMinutes, setManualDurationMinutes] = useState<number>(0);
   const [manualRouteLoading, setManualRouteLoading] = useState(false);
   const [manualSuggestedPrice, setManualSuggestedPrice] = useState<number | null>(null);
   const [manualPriceEdited, setManualPriceEdited] = useState(false);
@@ -770,11 +782,101 @@ export default function AdminBookingsPage() {
     return Math.max(1, Math.round((end - start) / 86400000) + 1);
   }, [manualPickupDate, manualEndDate]);
 
+  const manualEffectiveDistanceKm = useMemo(
+    () =>
+      manualTripDirection === 'return'
+        ? Number((manualDistanceKm * 2).toFixed(1))
+        : manualDistanceKm,
+    [manualDistanceKm, manualTripDirection]
+  );
+
+  const manualEffectiveDurationText = useMemo(() => {
+    const mins =
+      manualTripDirection === 'return' ? manualDurationMinutes * 2 : manualDurationMinutes;
+    return mins > 0 ? formatDurationHoursMinutes(mins) : '';
+  }, [manualDurationMinutes, manualTripDirection]);
+
+  const manualActiveStopLabels = useMemo(
+    () => manualRouteStops.map((s) => s.address.trim()).filter((s) => s.length >= 2),
+    [manualRouteStops]
+  );
+
+  const manualStopRouteKey = useMemo(
+    () =>
+      manualRouteStops
+        .map((s) =>
+          s.coords ? `${s.coords.lat.toFixed(5)},${s.coords.lng.toFixed(5)}` : s.address.trim()
+        )
+        .join('|'),
+    [manualRouteStops]
+  );
+
+  function formatFullRoute(booking: Booking): string {
+    const firstLeg = booking.legs[0];
+    if (!firstLeg) return booking.service_type.replaceAll('_', ' ');
+    const lastLeg = booking.legs[booking.legs.length - 1] ?? firstLeg;
+    const stops = Array.isArray(booking.route_stops)
+      ? booking.route_stops.filter((s) => typeof s === 'string' && s.trim().length > 0)
+      : [];
+    const parts = [firstLeg.pickup_location, ...stops, lastLeg.dropoff_location].filter(Boolean);
+    return parts.join(' → ');
+  }
+
+  function isReturnTrip(booking: Booking): boolean {
+    return booking.trip_direction === 'return' || booking.journey_type === 'return';
+  }
+
+  function addManualStop() {
+    if (manualRouteStops.length >= 10) return;
+    setManualRouteStops((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, address: '', coords: null },
+    ]);
+  }
+
+  function updateManualStopAddress(id: string, address: string) {
+    setManualRouteStops((prev) =>
+      prev.map((stop) => (stop.id === id ? { ...stop, address, coords: null } : stop))
+    );
+  }
+
+  function selectManualStopPlace(id: string, loc: SelectedLocation) {
+    setManualRouteStops((prev) =>
+      prev.map((stop) =>
+        stop.id === id
+          ? {
+              ...stop,
+              address: loc.address,
+              coords: loc.lat !== null && loc.lng !== null ? { lat: loc.lat, lng: loc.lng } : null,
+            }
+          : stop
+      )
+    );
+  }
+
+  function removeManualStop(id: string) {
+    setManualRouteStops((prev) => prev.filter((stop) => stop.id !== id));
+  }
+
+  function moveManualStop(index: number, delta: -1 | 1) {
+    setManualRouteStops((prev) => {
+      const target = index + delta;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  }
+
   // Auto-calculate driving distance & time in "+ Add Manual Booking" modal
   useEffect(() => {
     if (!showManualBookingModal) return;
     const origin = manualPickupCoords ?? manualPickupLocation.trim();
     const destination = manualDropoffCoords ?? manualDropoffLocation.trim();
+    const waypoints: Array<string | LatLngPoint> = manualRouteStops
+      .map((s) => (s.coords ? s.coords : s.address.trim()))
+      .filter((wp) => (typeof wp === 'string' ? wp.length >= 3 : true));
     const hasOrigin = typeof origin === 'string' ? origin.length >= 3 : true;
     const hasDestination = typeof destination === 'string' ? destination.length >= 3 : true;
 
@@ -784,24 +886,27 @@ export default function AdminBookingsPage() {
       const clearTimer = window.setTimeout(() => {
         if (manualRouteReqRef.current !== reqId) return;
         setManualDistanceKm(0);
-        setManualDurationText('');
+        setManualDurationMinutes(0);
         setManualRouteLoading(false);
       }, 0);
       return () => window.clearTimeout(clearTimer);
     }
 
-    const delayMs = manualPickupCoords && manualDropoffCoords ? 120 : 650;
+    const allCoordsResolved =
+      Boolean(manualPickupCoords && manualDropoffCoords) &&
+      manualRouteStops.every((s) => !s.address.trim() || Boolean(s.coords));
+    const delayMs = allCoordsResolved ? 120 : 650;
     const timer = window.setTimeout(async () => {
       setManualRouteLoading(true);
       try {
-        const metrics = await calculateRouteMetrics(origin, destination);
+        const metrics = await calculateRouteMetrics(origin, destination, waypoints);
         if (manualRouteReqRef.current !== reqId) return;
         if (metrics) {
           setManualDistanceKm(metrics.distanceKm);
-          setManualDurationText(metrics.durationText);
+          setManualDurationMinutes(metrics.durationMinutes);
         } else {
           setManualDistanceKm(0);
-          setManualDurationText('');
+          setManualDurationMinutes(0);
         }
       } finally {
         if (manualRouteReqRef.current === reqId) {
@@ -811,12 +916,14 @@ export default function AdminBookingsPage() {
     }, delayMs);
 
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     showManualBookingModal,
     manualPickupCoords,
     manualDropoffCoords,
     manualPickupLocation,
     manualDropoffLocation,
+    manualStopRouteKey,
   ]);
 
   // Auto-suggest quote price from /api/bookings/quote-preview in "+ Add Manual Booking" modal
@@ -843,7 +950,7 @@ export default function AdminBookingsPage() {
             days: manualCalculatedDays,
             passengers: Math.max(1, Number(manualPassengers) || 1),
             legs: 1,
-            km: Math.max(0, manualDistanceKm),
+            km: Math.max(0, manualEffectiveDistanceKm),
           }),
         });
         const json = (await res.json()) as {
@@ -881,7 +988,7 @@ export default function AdminBookingsPage() {
     manualCurrency,
     manualCalculatedDays,
     manualPassengers,
-    manualDistanceKm,
+    manualEffectiveDistanceKm,
     manualCategoryCode,
     manualPriceEdited,
   ]);
@@ -892,8 +999,10 @@ export default function AdminBookingsPage() {
     setManualEndDate('');
     setManualPickupCoords(null);
     setManualDropoffCoords(null);
+    setManualTripDirection('one_way');
+    setManualRouteStops([]);
     setManualDistanceKm(0);
-    setManualDurationText('');
+    setManualDurationMinutes(0);
     setManualSuggestedPrice(null);
     setManualPriceEdited(false);
     if (fleetCategories.length === 0) {
@@ -963,8 +1072,10 @@ export default function AdminBookingsPage() {
           auto_confirm: manualAutoConfirm,
           currency: manualCurrency,
           agreed_amount: manualAutoConfirm ? manualAgreedAmount.trim() : null,
-          ...(manualDistanceKm > 0 ? { distance_km: manualDistanceKm } : {}),
-          ...(manualDurationText ? { estimated_duration: manualDurationText } : {}),
+          trip_direction: manualTripDirection,
+          ...(manualActiveStopLabels.length > 0 ? { route_stops: manualActiveStopLabels } : {}),
+          ...(manualEffectiveDistanceKm > 0 ? { distance_km: manualEffectiveDistanceKm } : {}),
+          ...(manualEffectiveDurationText ? { estimated_duration: manualEffectiveDurationText } : {}),
           days: manualCalculatedDays,
         }),
       });
@@ -982,8 +1093,10 @@ export default function AdminBookingsPage() {
       setManualDropoffLocation('');
       setManualPickupCoords(null);
       setManualDropoffCoords(null);
+      setManualTripDirection('one_way');
+      setManualRouteStops([]);
       setManualDistanceKm(0);
-      setManualDurationText('');
+      setManualDurationMinutes(0);
       setManualSuggestedPrice(null);
       setManualPriceEdited(false);
       setManualFlightNumber('');
@@ -2102,10 +2215,15 @@ export default function AdminBookingsPage() {
                       <div className="text-xs text-slate-500">{b.customer_phone}</div>
                     </div>
                     {firstLeg && (
-                      <div className="space-y-0.5">
-                        <p className="font-semibold text-slate-800">
-                          {firstLeg.pickup_location} → {firstLeg.dropoff_location}
-                        </p>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-semibold text-slate-800">{formatFullRoute(b)}</p>
+                          {isReturnTrip(b) && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-black uppercase text-indigo-800 ring-1 ring-inset ring-indigo-600/20">
+                              <Repeat className="h-2.5 w-2.5" /> Return (Up &amp; Down)
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-slate-500">
                           {formatDate(firstLeg.pickup_at)} · {b.passenger_count} pax · {b.luggage_count} bags
                         </p>
@@ -2187,12 +2305,19 @@ export default function AdminBookingsPage() {
                         <div className="text-[11px] text-slate-500">{b.customer_phone}</div>
                       </td>
                       <td className="px-4 py-3 max-w-xs">
-                        <span className="font-semibold text-slate-800 capitalize">
-                          {b.service_type.replaceAll('_', ' ')}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-slate-800 capitalize">
+                            {b.service_type.replaceAll('_', ' ')}
+                          </span>
+                          {isReturnTrip(b) && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-black uppercase text-indigo-800 ring-1 ring-inset ring-indigo-600/20">
+                              Return (Up &amp; Down)
+                            </span>
+                          )}
+                        </div>
                         {firstLeg && (
-                          <div className="truncate text-[11px] text-slate-500">
-                            {firstLeg.pickup_location} → {firstLeg.dropoff_location}
+                          <div className="truncate text-[11px] text-slate-500" title={formatFullRoute(b)}>
+                            {formatFullRoute(b)}
                           </div>
                         )}
                       </td>
@@ -2307,6 +2432,11 @@ export default function AdminBookingsPage() {
                 <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase text-blue-800 ring-1 ring-inset ring-blue-600/15">
                   {selectedBooking.service_type.replaceAll('_', ' ')} · {selectedBooking.journey_type.replaceAll('_', ' ')}
                 </span>
+                {isReturnTrip(selectedBooking) && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-black uppercase text-indigo-800 ring-1 ring-inset ring-indigo-600/20">
+                    <Repeat className="h-3 w-3" /> Return (Up &amp; Down)
+                  </span>
+                )}
                 {selectedBooking.google_calendar_event_id ? (
                   <span
                     title={
@@ -2569,7 +2699,7 @@ export default function AdminBookingsPage() {
                       <div>
                         <span className="text-[10px] uppercase font-bold text-slate-400 block">Service &amp; Preferred Currency</span>
                         <span className="font-medium text-slate-800 text-sm capitalize">
-                          {selectedBooking.service_type.replaceAll('_', ' ')} ({selectedBooking.journey_type.replaceAll('_', ' ')}) · {selectedBooking.currency}
+                          {selectedBooking.service_type.replaceAll('_', ' ')} ({isReturnTrip(selectedBooking) ? 'Return / Up & Down' : 'One-Way'}) · {selectedBooking.currency}
                         </span>
                       </div>
                       <div>
@@ -2616,9 +2746,29 @@ export default function AdminBookingsPage() {
 
                   {/* Section B: Trip Legs & Schedule */}
                   <div className="space-y-3">
-                    <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-emerald-600" /> Trip Details &amp; Route Legs
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-emerald-600" /> Trip Details &amp; Route Legs
+                      </h3>
+                      {isReturnTrip(selectedBooking) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-black uppercase text-indigo-800 ring-1 ring-inset ring-indigo-600/20">
+                          <Repeat className="h-3 w-3" /> Return (Up &amp; Down)
+                        </span>
+                      )}
+                    </div>
+                    {selectedBooking.legs.length > 0 && (
+                      <div className="rounded-2xl border border-blue-200 bg-blue-50/50 px-4 py-3 text-xs space-y-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 block">
+                          Full Route Summary
+                        </span>
+                        <p className="font-bold text-slate-900">{formatFullRoute(selectedBooking)}</p>
+                        {Array.isArray(selectedBooking.route_stops) && selectedBooking.route_stops.length > 0 && (
+                          <p className="text-[11px] font-semibold text-amber-800">
+                            Stops ({selectedBooking.route_stops.length}): {selectedBooking.route_stops.join(' → ')}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {selectedBooking.legs.map((leg) => (
                       <div key={leg.sequence_no} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
@@ -3664,7 +3814,43 @@ export default function AdminBookingsPage() {
                     </select>
                   </label>
 
-                  <div className="block text-xs font-bold text-slate-700">
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <span className="block text-xs font-bold text-slate-700">
+                      Trip Direction <span className="text-rose-600">*</span>
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setManualTripDirection('one_way')}
+                        className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition ${
+                          manualTripDirection === 'one_way'
+                            ? 'border-blue-600 bg-blue-50 text-blue-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        One-Way (Single journey)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManualTripDirection('return');
+                          if (!manualEndDate && manualPickupDate) {
+                            setManualEndDate(manualPickupDate);
+                          }
+                        }}
+                        className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition ${
+                          manualTripDirection === 'return'
+                            ? 'border-blue-600 bg-blue-50 text-blue-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        <Repeat className="h-3.5 w-3.5 text-blue-600" />
+                        Return (Up &amp; Down · 2× KM)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="block text-xs font-bold text-slate-700 sm:col-span-2">
                     <span className="mb-1 block">
                       Pickup Location <span className="text-rose-600">*</span>
                     </span>
@@ -3684,7 +3870,69 @@ export default function AdminBookingsPage() {
                     />
                   </div>
 
-                  <div className="block text-xs font-bold text-slate-700">
+                  <div className="sm:col-span-2 space-y-2">
+                    {manualRouteStops.length > 0 && (
+                      <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+                          Intermediate Stops ({manualRouteStops.length})
+                        </p>
+                        {manualRouteStops.map((stop, idx) => (
+                          <div key={stop.id} className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-slate-700">
+                                Stop {idx + 1}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => moveManualStop(idx, -1)}
+                                  className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                                  title="Move stop up"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === manualRouteStops.length - 1}
+                                  onClick={() => moveManualStop(idx, 1)}
+                                  className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                                  title="Move stop down"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeManualStop(stop.id)}
+                                  className="rounded border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50"
+                                  title="Remove stop"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+                            <GoogleLocationInput
+                              value={stop.address}
+                              onChange={(val) => updateManualStopAddress(stop.id, val)}
+                              onPlaceSelected={(loc) => selectManualStopPlace(stop.id, loc)}
+                              placeholder={`Search Stop ${idx + 1} (e.g. Pinnawala, Kandy, Ella)`}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {manualRouteStops.length < 10 && (
+                      <button
+                        type="button"
+                        onClick={addManualStop}
+                        className="inline-flex items-center gap-1 rounded-lg border border-dashed border-blue-300 bg-blue-50/50 px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Stop
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="block text-xs font-bold text-slate-700 sm:col-span-2">
                     <span className="mb-1 block">
                       Drop-off Location <span className="text-rose-600">*</span>
                     </span>
@@ -3704,12 +3952,16 @@ export default function AdminBookingsPage() {
                     />
                   </div>
 
-                  {(manualRouteLoading || manualDistanceKm > 0) && (
+                  {(manualRouteLoading || manualEffectiveDistanceKm > 0) && (
                     <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-bold text-blue-900">
                       <span>
                         {manualRouteLoading
                           ? 'Calculating route distance & driving time…'
-                          : `📍 Distance: ${manualDistanceKm} km • Est. Time: ${manualDurationText || '—'}`}
+                          : `📍 Distance: ${manualEffectiveDistanceKm} km • Est. Time: ${manualEffectiveDurationText || '—'}${
+                              manualActiveStopLabels.length > 0
+                                ? ` • ${manualActiveStopLabels.length} stop${manualActiveStopLabels.length > 1 ? 's' : ''}`
+                                : ''
+                            }${manualTripDirection === 'return' ? ' • Return (Up & Down 2×)' : ''}`}
                       </span>
                       {manualSuggestedPrice !== null && (
                         <span className="text-emerald-800">

@@ -81,54 +81,76 @@ export async function renderAndStoreBillingDocument(
   };
 
   let bytes: Uint8Array;
+  const targetBookingId =
+    options.bookingId ??
+    doc.booking_id ??
+    (doc.snapshot && typeof doc.snapshot === 'object' && 'booking_id' in doc.snapshot
+      ? String((doc.snapshot as Record<string, unknown>).booking_id)
+      : null);
+
+  type EnrichedBookingMeta = {
+    service_type?: string;
+    journey_type?: string;
+    trip_direction?: string;
+    route_stops?: string[];
+    passenger_count?: number;
+    luggage_count?: number;
+    legs?: Array<{
+      pickup_location?: string;
+      dropoff_location?: string;
+      pickup_at?: string;
+    }>;
+  };
+  let enrichedBooking: EnrichedBookingMeta | null = null;
+
+  if (targetBookingId && isUuid(targetBookingId)) {
+    try {
+      const bookingRes = await adminClient.rpc('get_booking_for_calendar_sync', {
+        p_booking_id: targetBookingId,
+        p_quote_id: null,
+      });
+      if (!bookingRes.error && bookingRes.data && typeof bookingRes.data === 'object') {
+        enrichedBooking = bookingRes.data as EnrichedBookingMeta;
+      }
+    } catch {
+      // Non-blocking journey enrichment
+    }
+  }
+
   if (doc.document_type === 'invoice') {
     bytes = await renderInvoicePdf(doc.snapshot, {
       invoiceNote: options.invoiceNote ?? null,
       companySettings,
+      routeMeta: enrichedBooking
+        ? {
+            tripDirection: enrichedBooking.trip_direction ?? null,
+            routeStops: Array.isArray(enrichedBooking.route_stops)
+              ? enrichedBooking.route_stops
+              : null,
+          }
+        : null,
     });
   } else {
-    // Optionally enrich receipt journey details (route/date/passengers) without ever exposing internal notes
+    // Optionally enrich receipt journey details (route/date/passengers/stops/return) without exposing internal notes
     let journey: ReceiptRenderOptions['journey'] = null;
-    const targetBookingId =
-      options.bookingId ??
-      doc.booking_id ??
-      (doc.snapshot && typeof doc.snapshot === 'object' && 'booking_id' in doc.snapshot
-        ? String((doc.snapshot as Record<string, unknown>).booking_id)
-        : null);
-
-    if (targetBookingId && isUuid(targetBookingId)) {
-      try {
-        const bookingRes = await adminClient.rpc('get_booking_for_calendar_sync', {
-          p_booking_id: targetBookingId,
-          p_quote_id: null,
-        });
-        if (!bookingRes.error && bookingRes.data && typeof bookingRes.data === 'object') {
-          const b = bookingRes.data as {
-            service_type?: string;
-            journey_type?: string;
-            passenger_count?: number;
-            luggage_count?: number;
-            legs?: Array<{
-              pickup_location?: string;
-              dropoff_location?: string;
-              pickup_at?: string;
-            }>;
-          };
-          const firstLeg = Array.isArray(b.legs) ? b.legs[0] : undefined;
-          const lastLeg = Array.isArray(b.legs) ? b.legs[b.legs.length - 1] : firstLeg;
-          journey = {
-            service_type: b.service_type ?? null,
-            journey_type: b.journey_type ?? null,
-            passenger_count: b.passenger_count ?? null,
-            luggage_count: b.luggage_count ?? null,
-            pickup_location: firstLeg?.pickup_location ?? null,
-            dropoff_location: lastLeg?.dropoff_location ?? firstLeg?.dropoff_location ?? null,
-            pickup_at: firstLeg?.pickup_at ?? null,
-          };
-        }
-      } catch {
-        // Non-blocking journey enrichment
-      }
+    if (enrichedBooking) {
+      const firstLeg = Array.isArray(enrichedBooking.legs) ? enrichedBooking.legs[0] : undefined;
+      const lastLeg = Array.isArray(enrichedBooking.legs)
+        ? enrichedBooking.legs[enrichedBooking.legs.length - 1]
+        : firstLeg;
+      journey = {
+        service_type: enrichedBooking.service_type ?? null,
+        journey_type: enrichedBooking.journey_type ?? null,
+        trip_direction: enrichedBooking.trip_direction ?? null,
+        route_stops: Array.isArray(enrichedBooking.route_stops)
+          ? enrichedBooking.route_stops
+          : null,
+        passenger_count: enrichedBooking.passenger_count ?? null,
+        luggage_count: enrichedBooking.luggage_count ?? null,
+        pickup_location: firstLeg?.pickup_location ?? null,
+        dropoff_location: lastLeg?.dropoff_location ?? firstLeg?.dropoff_location ?? null,
+        pickup_at: firstLeg?.pickup_at ?? null,
+      };
     }
 
     bytes = await renderReceiptPdf(doc.snapshot, {

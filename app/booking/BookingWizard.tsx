@@ -6,8 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Briefcase,
   Calendar,
   Car,
@@ -19,6 +21,8 @@ import {
   MessageCircle,
   Navigation,
   Plane,
+  Plus,
+  Repeat,
   ShieldCheck,
   Snowflake,
   Tag,
@@ -214,12 +218,17 @@ export default function BookingWizard({
   const [dropoffLocation, setDropoffLocation] = useState(initialValues?.dropoff_location ?? '');
   const [pickupCoords, setPickupCoords] = useState<LatLngPoint | null>(null);
   const [dropoffCoords, setDropoffCoords] = useState<LatLngPoint | null>(null);
+  const [routeStops, setRouteStops] = useState<
+    Array<{ id: string; address: string; coords: LatLngPoint | null }>
+  >([]);
+  const [tripDirection, setTripDirection] = useState<'one_way' | 'return'>('one_way');
   const [pickupDate, setPickupDate] = useState(initialValues?.pickup_date || defaultFutureDate());
   const [pickupTime, setPickupTime] = useState(initialValues?.pickup_time || '09:00');
   const [serviceType, setServiceType] = useState<WizardServiceType>(
     initialValues?.service_type ?? 'point_to_point'
   );
   const [returnDate, setReturnDate] = useState('');
+  const [returnTime, setReturnTime] = useState('18:00');
   const [days, setDays] = useState<number>(initialValues?.service_type === 'chauffeur_tour' ? 3 : 1);
   const [adults, setAdults] = useState<number>(Math.max(1, initialValues?.passengers ?? 2));
   const [childrenCount, setChildrenCount] = useState<number>(0);
@@ -235,7 +244,6 @@ export default function BookingWizard({
   // Live Route Metrics
   const [distanceKm, setDistanceKm] = useState<number>(0);
   const [durationMinutes, setDurationMinutes] = useState<number>(0);
-  const [durationText, setDurationText] = useState<string>('0 h 0 m');
   const [directionsResult, setDirectionsResult] = useState<any | null>(null);
   const [calculatingRoute, setCalculatingRoute] = useState(false);
 
@@ -272,6 +280,87 @@ export default function BookingWizard({
     [serviceType]
   );
 
+  const activeStopLabels = useMemo(
+    () => routeStops.map((s) => s.address.trim()).filter((s) => s.length >= 2),
+    [routeStops]
+  );
+
+  const effectiveDistanceKm = useMemo(
+    () => (tripDirection === 'return' ? Number((distanceKm * 2).toFixed(1)) : distanceKm),
+    [distanceKm, tripDirection]
+  );
+
+  const effectiveDurationMinutes = useMemo(
+    () => (tripDirection === 'return' ? durationMinutes * 2 : durationMinutes),
+    [durationMinutes, tripDirection]
+  );
+
+  const effectiveDurationText = useMemo(
+    () => (effectiveDurationMinutes > 0 ? formatDurationHoursMinutes(effectiveDurationMinutes) : '0 h 0 m'),
+    [effectiveDurationMinutes]
+  );
+
+  const fullRouteDisplay = useMemo(() => {
+    const parts = [pickupLocation.trim(), ...activeStopLabels, dropoffLocation.trim()].filter(Boolean);
+    return parts.join(' → ');
+  }, [pickupLocation, activeStopLabels, dropoffLocation]);
+
+  function addRouteStop() {
+    if (routeStops.length >= 10) return;
+    setRouteStops((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, address: '', coords: null },
+    ]);
+  }
+
+  function updateRouteStopAddress(id: string, address: string) {
+    setRouteStops((prev) =>
+      prev.map((stop) => (stop.id === id ? { ...stop, address, coords: null } : stop))
+    );
+  }
+
+  function selectRouteStopPlace(id: string, loc: SelectedLocation) {
+    setRouteStops((prev) =>
+      prev.map((stop) =>
+        stop.id === id
+          ? {
+              ...stop,
+              address: loc.address,
+              coords: loc.lat !== null && loc.lng !== null ? { lat: loc.lat, lng: loc.lng } : null,
+            }
+          : stop
+      )
+    );
+  }
+
+  function removeRouteStop(id: string) {
+    setRouteStops((prev) => prev.filter((stop) => stop.id !== id));
+  }
+
+  function moveRouteStop(index: number, delta: -1 | 1) {
+    setRouteStops((prev) => {
+      const target = index + delta;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  }
+
+  function handleTripDirectionChange(nextDirection: 'one_way' | 'return') {
+    setTripDirection(nextDirection);
+    setStepError('');
+    if (nextDirection === 'return') {
+      if (!returnDate) {
+        setReturnDate(pickupDate || defaultFutureDate());
+      }
+      if (!returnTime) {
+        setReturnTime('18:00');
+      }
+    }
+  }
+
   // Load active vehicle categories
   useEffect(() => {
     let active = true;
@@ -307,10 +396,21 @@ export default function BookingWizard({
     };
   }, []);
 
-  // Calculate Google Maps driving route whenever pickup & dropoff change
+  // Calculate driving route whenever pickup, stops, or dropoff change
+  const stopRouteKey = useMemo(
+    () =>
+      routeStops
+        .map((s) => (s.coords ? `${s.coords.lat.toFixed(5)},${s.coords.lng.toFixed(5)}` : s.address.trim()))
+        .join('|'),
+    [routeStops]
+  );
+
   useEffect(() => {
     const origin = pickupCoords ?? pickupLocation.trim();
     const destination = dropoffCoords ?? dropoffLocation.trim();
+    const waypoints: Array<string | LatLngPoint> = routeStops
+      .map((s) => (s.coords ? s.coords : s.address.trim()))
+      .filter((wp) => (typeof wp === 'string' ? wp.length >= 3 : true));
 
     const hasOrigin = typeof origin === 'string' ? origin.length >= 3 : true;
     const hasDestination = typeof destination === 'string' ? destination.length >= 3 : true;
@@ -322,29 +422,29 @@ export default function BookingWizard({
         if (routeRequestIdRef.current !== requestId) return;
         setDistanceKm(0);
         setDurationMinutes(0);
-        setDurationText('0 h 0 m');
         setDirectionsResult(null);
         setCalculatingRoute(false);
       }, 0);
       return () => window.clearTimeout(clearTimer);
     }
 
-    const delayMs = pickupCoords && dropoffCoords ? 120 : 650;
+    const allCoordsResolved =
+      Boolean(pickupCoords && dropoffCoords) &&
+      routeStops.every((s) => !s.address.trim() || Boolean(s.coords));
+    const delayMs = allCoordsResolved ? 120 : 650;
 
     const timer = window.setTimeout(async () => {
       setCalculatingRoute(true);
       try {
-        const metrics = await calculateRouteMetrics(origin, destination);
+        const metrics = await calculateRouteMetrics(origin, destination, waypoints);
         if (routeRequestIdRef.current !== requestId) return;
         if (metrics) {
           setDistanceKm(metrics.distanceKm);
           setDurationMinutes(metrics.durationMinutes);
-          setDurationText(metrics.durationText);
           setDirectionsResult(metrics.directionsResult);
         } else {
           setDistanceKm(0);
           setDurationMinutes(0);
-          setDurationText('0 h 0 m');
           setDirectionsResult(null);
         }
       } finally {
@@ -355,7 +455,8 @@ export default function BookingWizard({
     }, delayMs);
 
     return () => window.clearTimeout(timer);
-  }, [pickupCoords, dropoffCoords, pickupLocation, dropoffLocation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickupCoords, dropoffCoords, pickupLocation, dropoffLocation, stopRouteKey]);
 
   // Fetch live quote previews across all active vehicle categories
   const fetchQuotePreviews = useCallback(async () => {
@@ -370,7 +471,7 @@ export default function BookingWizard({
           days: Math.max(1, days),
           passengers: totalPassengers,
           legs: 1,
-          km: Math.max(0, distanceKm),
+          km: Math.max(0, effectiveDistanceKm),
         }),
       });
       const json = (await res.json()) as {
@@ -385,7 +486,7 @@ export default function BookingWizard({
     } finally {
       setQuotesLoading(false);
     }
-  }, [serviceType, currency, days, totalPassengers, distanceKm]);
+  }, [serviceType, currency, days, totalPassengers, effectiveDistanceKm]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -496,7 +597,29 @@ export default function BookingWizard({
       setStepError('Choose a future pickup date and time in Sri Lanka (Asia/Colombo).');
       return false;
     }
-    if (returnDate && returnDate < pickupDate) {
+    if (tripDirection === 'return') {
+      if (!returnDate) {
+        setStepError('Please choose a return date for your Return (Up & Down) trip.');
+        return false;
+      }
+      if (!returnTime) {
+        setStepError('Please choose a return time for your Return (Up & Down) trip.');
+        return false;
+      }
+      if (returnDate < pickupDate) {
+        setStepError('Return date must be on or after the pickup date.');
+        return false;
+      }
+      const pickupInstant = new Date(`${pickupDate}T${pickupTime}:00+05:30`);
+      const returnInstant = new Date(`${returnDate}T${returnTime}:00+05:30`);
+      if (
+        Number.isNaN(returnInstant.getTime()) ||
+        returnInstant.getTime() <= pickupInstant.getTime()
+      ) {
+        setStepError('Return date and time must be after the pickup date and time.');
+        return false;
+      }
+    } else if (returnDate && returnDate < pickupDate) {
       setStepError('Return date must be on or after the pickup date.');
       return false;
     }
@@ -562,10 +685,19 @@ export default function BookingWizard({
     const noteParts = [
       initialValues?.tour_name ? `Tour package: ${initialValues.tour_name}` : '',
       `Transfer type: ${currentServiceOption.label}`,
+      `Trip direction: ${tripDirection === 'return' ? 'Return (Up & Down)' : 'One-Way'}`,
+      activeStopLabels.length > 0 ? `Route stops: ${activeStopLabels.join(' → ')}` : '',
+      tripDirection === 'return' && returnDate
+        ? `Return schedule: ${returnDate} at ${returnTime || '18:00'}`
+        : '',
       `Vehicle preference: ${selectedCategory.display_name}`,
       `Passengers: ${adults} adult(s)${childrenCount > 0 ? `, ${childrenCount} child(ren)` : ''}`,
       days > 1 ? `Duration: ${days} day(s)` : '',
-      distanceKm > 0 ? `Route distance: ${distanceKm} km (${durationText})` : '',
+      effectiveDistanceKm > 0
+        ? `Route distance: ${effectiveDistanceKm} km (${effectiveDurationText})${
+            tripDirection === 'return' ? ' [Up & Down 2x]' : ''
+          }`
+        : '',
       extraWaitingHours > 0 ? `Extra waiting time: ${extraWaitingHours} hour(s)` : '',
       appliedPromo ? appliedPromo.booking_note_tag : '',
       notes.trim(),
@@ -576,7 +708,10 @@ export default function BookingWizard({
     // Compute optional end_date/end_time if returnDate or days > 1
     let endDateValue: string | undefined;
     let endTimeValue: string | undefined;
-    if (returnDate && returnDate > pickupDate) {
+    if (tripDirection === 'return' && returnDate && returnTime) {
+      endDateValue = returnDate;
+      endTimeValue = returnTime;
+    } else if (returnDate && returnDate > pickupDate) {
       endDateValue = returnDate;
       endTimeValue = '18:00';
     } else if (days > 1) {
@@ -598,10 +733,15 @@ export default function BookingWizard({
         service_type: serviceType,
         vehicle_type: selectedCategory.code,
         journey_type: 'one_way',
+        trip_direction: tripDirection,
+        ...(activeStopLabels.length > 0 ? { route_stops: activeStopLabels } : {}),
         pickup_location: pickupLocation.trim().slice(0, 200),
         dropoff_location: dropoffLocation.trim().slice(0, 200),
         pickup_date: pickupDate,
         pickup_time: pickupTime,
+        ...(tripDirection === 'return' && returnDate && returnTime
+          ? { return_date: returnDate, return_time: returnTime }
+          : {}),
         ...(endDateValue && endTimeValue ? { end_date: endDateValue, end_time: endTimeValue } : {}),
         ...(flightNumber.trim() ? { flight_number: flightNumber.trim().slice(0, 20) } : {}),
         passengers: totalPassengers,
@@ -609,8 +749,8 @@ export default function BookingWizard({
         currency,
         notes: combinedNotes,
         ...(appliedPromo ? { promo_code: appliedPromo.code } : {}),
-        ...(distanceKm > 0 ? { distance_km: distanceKm } : {}),
-        ...(durationMinutes > 0 ? { estimated_duration: durationText } : {}),
+        ...(effectiveDistanceKm > 0 ? { distance_km: effectiveDistanceKm } : {}),
+        ...(effectiveDurationMinutes > 0 ? { estimated_duration: effectiveDurationText } : {}),
         days,
         ...(selectedQuote?.matched && selectedQuote.total !== null
           ? { estimated_quote_total: selectedQuote.total }
@@ -689,9 +829,14 @@ export default function BookingWizard({
     const waMessage = [
       `Hello ${businessName}! I just submitted a booking request on your website.`,
       `Booking Reference: ${submittedResult.bookingRef}`,
-      `Route: ${pickupLocation} → ${dropoffLocation}`,
-      distanceKm > 0 ? `Distance: ${distanceKm} km (${durationText})` : '',
+      `Route: ${fullRouteDisplay || `${pickupLocation} → ${dropoffLocation}`}${
+        tripDirection === 'return' ? ' (Return / Up & Down)' : ''
+      }`,
+      effectiveDistanceKm > 0 ? `Distance: ${effectiveDistanceKm} km (${effectiveDurationText})` : '',
       `Pickup: ${pickupDate} at ${pickupTime}`,
+      tripDirection === 'return' && returnDate
+        ? `Return: ${returnDate} at ${returnTime || '18:00'}`
+        : '',
       `Service: ${currentServiceOption.label} (${days} day${days > 1 ? 's' : ''})`,
       selectedCategory ? `Vehicle: ${selectedCategory.display_name}` : '',
       selectedQuote?.matched && selectedQuote.total !== null
@@ -765,11 +910,12 @@ export default function BookingWizard({
                 {selectedCategory?.display_name} · {totalPassengers} pax · {luggage} bags
               </span>
             </div>
-            {distanceKm > 0 && (
+            {effectiveDistanceKm > 0 && (
               <div className="sm:col-span-2">
                 <span className="font-bold text-slate-500">Route Distance: </span>
                 <span className="font-semibold text-slate-900">
-                  {distanceKm} km · Est. {durationText}
+                  {effectiveDistanceKm} km · Est. {effectiveDurationText}
+                  {tripDirection === 'return' ? ' (Return / Up & Down)' : ''}
                 </span>
               </div>
             )}
@@ -959,6 +1105,78 @@ export default function BookingWizard({
                 />
               </div>
 
+              {/* Intermediate Stops / Waypoints */}
+              <div className="space-y-2.5">
+                {routeStops.length > 0 && (
+                  <div className="space-y-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/40 p-3">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+                      Intermediate Stops ({routeStops.length})
+                    </p>
+                    {routeStops.map((stop, idx) => (
+                      <div key={stop.id} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor={`wizard-stop-${stop.id}`}
+                            className="text-xs font-bold text-slate-700"
+                          >
+                            Stop {idx + 1}
+                          </label>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveRouteStop(idx, -1)}
+                              title="Move stop up"
+                              aria-label={`Move Stop ${idx + 1} up`}
+                              className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === routeStops.length - 1}
+                              onClick={() => moveRouteStop(idx, 1)}
+                              title="Move stop down"
+                              aria-label={`Move Stop ${idx + 1} down`}
+                              className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeRouteStop(stop.id)}
+                              title="Remove stop"
+                              aria-label={`Remove Stop ${idx + 1}`}
+                              className="rounded-lg border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                        <GoogleLocationInput
+                          id={`wizard-stop-${stop.id}`}
+                          value={stop.address}
+                          onChange={(val) => updateRouteStopAddress(stop.id, val)}
+                          onPlaceSelected={(loc) => selectRouteStopPlace(stop.id, loc)}
+                          placeholder={`Search Stop ${idx + 1} (e.g. Pinnawala, Sigiriya, Nuwara Eliya)`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {routeStops.length < 10 && (
+                  <button
+                    type="button"
+                    onClick={addRouteStop}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-blue-300 bg-blue-50/50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 transition"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Stop
+                  </button>
+                )}
+              </div>
+
               {/* Drop-off Location */}
               <div>
                 <label
@@ -1040,8 +1258,88 @@ export default function BookingWizard({
                 </span>
               </label>
 
-              {/* Number of Days & Optional Return Date */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Trip Direction Toggle: One-Way vs Return (Up & Down) */}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-bold text-slate-700">
+                  Trip Direction <span className="text-rose-600">*</span>
+                </span>
+                <div
+                  role="group"
+                  aria-label="Trip Direction"
+                  className="grid grid-cols-2 gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleTripDirectionChange('one_way')}
+                    className={`flex flex-col items-start rounded-2xl border-2 px-3.5 py-2.5 text-left transition ${
+                      tripDirection === 'one_way'
+                        ? 'border-blue-700 bg-blue-50/60 text-blue-950 shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 text-xs font-black">
+                      <ArrowRight className="h-3.5 w-3.5 text-blue-700" />
+                      One-Way
+                    </span>
+                    <span className="mt-0.5 text-[11px] font-medium text-slate-500">
+                      Single journey
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTripDirectionChange('return')}
+                    className={`flex flex-col items-start rounded-2xl border-2 px-3.5 py-2.5 text-left transition ${
+                      tripDirection === 'return'
+                        ? 'border-blue-700 bg-blue-50/60 text-blue-950 shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 text-xs font-black">
+                      <Repeat className="h-3.5 w-3.5 text-blue-700" />
+                      Return (Up &amp; Down)
+                    </span>
+                    <span className="mt-0.5 text-[11px] font-medium text-slate-500">
+                      Round-trip · 2× distance
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Return Date & Return Time (when Return Up & Down is selected) */}
+              {tripDirection === 'return' && (
+                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-blue-200 bg-blue-50/40 p-3.5">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Return Date <span className="text-rose-600">*</span>
+                    <div className="relative mt-1">
+                      <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="date"
+                        min={pickupDate || todayInColombo()}
+                        value={returnDate}
+                        onChange={(e) => handleReturnDateChange(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                      />
+                    </div>
+                  </label>
+
+                  <label className="block text-xs font-bold text-slate-700">
+                    Return Time <span className="text-rose-600">*</span>
+                    <div className="relative mt-1">
+                      <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="time"
+                        value={returnTime}
+                        onChange={(e) => setReturnTime(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                      />
+                    </div>
+                  </label>
+                </div>
+              )}
+
+              {/* Number of Days & Optional End Date (for One-Way multi-day) */}
+              <div className={`grid gap-3 ${tripDirection === 'one_way' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <label className="block text-xs font-bold text-slate-700">
                   Number of Days
                   <input
@@ -1054,16 +1352,18 @@ export default function BookingWizard({
                   />
                 </label>
 
-                <label className="block text-xs font-bold text-slate-700">
-                  Return Date <span className="font-normal text-slate-400">(Optional)</span>
-                  <input
-                    type="date"
-                    min={pickupDate || todayInColombo()}
-                    value={returnDate}
-                    onChange={(e) => handleReturnDateChange(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
-                  />
-                </label>
+                {tripDirection === 'one_way' && (
+                  <label className="block text-xs font-bold text-slate-700">
+                    End Date <span className="font-normal text-slate-400">(Optional)</span>
+                    <input
+                      type="date"
+                      min={pickupDate || todayInColombo()}
+                      value={returnDate}
+                      onChange={(e) => handleReturnDateChange(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                    />
+                  </label>
+                )}
               </div>
 
               {/* Passengers (Adults & Children), Luggage, Extra Waiting Time */}
@@ -1170,36 +1470,51 @@ export default function BookingWizard({
                 dropoffAddress={dropoffLocation}
                 pickupCoords={pickupCoords}
                 dropoffCoords={dropoffCoords}
+                stops={routeStops}
                 directionsResult={directionsResult}
-                distanceKm={distanceKm}
-                durationText={durationText}
+                distanceKm={effectiveDistanceKm}
+                durationText={effectiveDurationText}
                 className="h-[380px] sm:h-[430px]"
               />
 
               {/* 2-Column Distance & Time Footer */}
-              <div className="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50">
-                <div className="p-4">
-                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                    TOTAL DISTANCE
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xl font-black text-slate-900">
-                    {calculatingRoute ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                    ) : (
-                      <Navigation className="h-4 w-4 text-blue-600" />
-                    )}
-                    {distanceKm > 0 ? `${distanceKm} km` : '0 km'}
-                  </p>
+              <div className="border-t border-slate-200 bg-slate-50">
+                <div className="grid grid-cols-2 divide-x divide-slate-200">
+                  <div className="p-4">
+                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                      TOTAL DISTANCE
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 text-xl font-black text-slate-900">
+                      {calculatingRoute ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                      ) : (
+                        <Navigation className="h-4 w-4 text-blue-600" />
+                      )}
+                      {effectiveDistanceKm > 0 ? `${effectiveDistanceKm} km` : '0 km'}
+                    </p>
+                  </div>
+                  <div className="p-4">
+                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                      TOTAL TIME
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 text-xl font-black text-slate-900">
+                      <Clock className="h-4 w-4 text-blue-600" />
+                      {effectiveDurationMinutes > 0 ? effectiveDurationText : '0 h 0 m'}
+                    </p>
+                  </div>
                 </div>
-                <div className="p-4">
-                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                    TOTAL TIME
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xl font-black text-slate-900">
-                    <Clock className="h-4 w-4 text-blue-600" />
-                    {durationMinutes > 0 ? formatDurationHoursMinutes(durationMinutes) : '0 h 0 m'}
-                  </p>
-                </div>
+                {(activeStopLabels.length > 0 || tripDirection === 'return') && (
+                  <div className="border-t border-slate-200 bg-blue-50/60 px-4 py-2 text-[11px] font-bold text-blue-800">
+                    {[
+                      activeStopLabels.length > 0
+                        ? `Includes ${activeStopLabels.length} stop${activeStopLabels.length > 1 ? 's' : ''}`
+                        : '',
+                      tripDirection === 'return' ? 'Return (Up & Down)' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1224,8 +1539,9 @@ export default function BookingWizard({
             <div>
               <h2 className="text-lg font-black text-slate-900">Choose Your Vehicle</h2>
               <p className="text-xs text-slate-500">
-                {pickupLocation} → {dropoffLocation}
-                {distanceKm > 0 ? ` · ${distanceKm} km (${durationText})` : ''} · {days} day
+                {fullRouteDisplay || `${pickupLocation} → ${dropoffLocation}`}
+                {tripDirection === 'return' ? ' · Return (Up & Down)' : ''}
+                {effectiveDistanceKm > 0 ? ` · ${effectiveDistanceKm} km (${effectiveDurationText})` : ''} · {days} day
                 {days > 1 ? 's' : ''} · {totalPassengers} pax · {luggage} bags
               </p>
             </div>
@@ -1331,8 +1647,8 @@ export default function BookingWizard({
                           {quote.breakdown.km > 0 && (
                             <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
                               {Number(quote.breakdown.included_km ?? 0) > 0
-                                ? `Extra KM (${quote.breakdown.billable_km ?? distanceKm})`
-                                : `KM (${distanceKm})`}
+                                ? `Extra KM (${quote.breakdown.billable_km ?? effectiveDistanceKm})`
+                                : `KM (${effectiveDistanceKm})`}
                               : {formatMoney(currency, quote.breakdown.km)}
                             </span>
                           )}
@@ -1517,14 +1833,22 @@ export default function BookingWizard({
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>{pickupLocation}</span>
                   </p>
+                  {activeStopLabels.map((stopLabel, idx) => (
+                    <p key={`${stopLabel}-${idx}`} className="flex items-start gap-2 pl-1 font-medium text-amber-900">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[10px] font-black text-white">
+                        {idx + 1}
+                      </span>
+                      <span>Stop {idx + 1}: {stopLabel}</span>
+                    </p>
+                  ))}
                   <p className="flex items-start gap-2 font-semibold text-slate-900">
                     <Navigation className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                     <span>{dropoffLocation}</span>
                   </p>
                 </div>
-                {distanceKm > 0 && (
+                {effectiveDistanceKm > 0 && (
                   <p className="pt-1 text-xs font-bold text-blue-700">
-                    {distanceKm} km · Est. {durationText}
+                    Total Distance: {effectiveDistanceKm} km · Est. {effectiveDurationText}
                   </p>
                 )}
               </div>
@@ -1535,11 +1859,22 @@ export default function BookingWizard({
                 </p>
                 <p className="font-bold text-slate-900">{currentServiceOption.label}</p>
                 <p className="text-slate-700">
-                  Pickup: <strong>{pickupDate}</strong> at <strong>{pickupTime}</strong> (Sri Lanka)
+                  Trip Type:{' '}
+                  <strong className={tripDirection === 'return' ? 'text-blue-700' : 'text-slate-900'}>
+                    {tripDirection === 'return' ? 'Return (Up & Down)' : 'One-Way'}
+                  </strong>
                 </p>
                 <p className="text-slate-700">
+                  Pickup: <strong>{pickupDate}</strong> at <strong>{pickupTime}</strong> (Sri Lanka)
+                </p>
+                {tripDirection === 'return' && returnDate && (
+                  <p className="text-slate-700">
+                    Return: <strong>{returnDate}</strong> at <strong>{returnTime || '18:00'}</strong> (Sri Lanka)
+                  </p>
+                )}
+                <p className="text-slate-700">
                   Duration: <strong>{days} day{days > 1 ? 's' : ''}</strong>
-                  {returnDate ? ` (Return: ${returnDate})` : ''}
+                  {tripDirection === 'one_way' && returnDate ? ` (End: ${returnDate})` : ''}
                 </p>
                 <p className="text-slate-700">
                   Group: <strong>{adults} adult{adults > 1 ? 's' : ''}</strong>

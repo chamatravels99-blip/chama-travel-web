@@ -15,11 +15,17 @@ import {
 
 const SRI_LANKA_CENTER = { lat: 7.8731, lng: 80.7718 };
 
+export interface RouteStopPin {
+  address: string;
+  coords?: LatLngPoint | null;
+}
+
 export interface BookingRouteMapProps {
   pickupAddress?: string;
   dropoffAddress?: string;
   pickupCoords?: LatLngPoint | null;
   dropoffCoords?: LatLngPoint | null;
+  stops?: RouteStopPin[];
   directionsResult?: any | null;
   distanceKm?: number;
   durationText?: string;
@@ -30,10 +36,10 @@ function isOsrmDirections(value: any): value is OsrmDirectionsPayload {
   return Boolean(value && typeof value === 'object' && value.provider === 'osrm');
 }
 
-function createPinIcon(L: any, letter: 'A' | 'B', bgColor: string) {
+function createPinIcon(L: any, label: string, bgColor: string) {
   return L.divIcon({
     className: 'chama-osm-marker',
-    html: `<div style="width:28px;height:28px;border-radius:9999px;background:${bgColor};color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.35);">${letter}</div>`,
+    html: `<div style="width:28px;height:28px;border-radius:9999px;background:${bgColor};color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.35);">${label}</div>`,
     iconSize: [28, 28],
     iconAnchor: [14, 14],
   });
@@ -44,6 +50,7 @@ export default function BookingRouteMap({
   dropoffAddress,
   pickupCoords,
   dropoffCoords,
+  stops = [],
   directionsResult,
   distanceKm = 0,
   durationText = '0 h 0 m',
@@ -254,7 +261,7 @@ export default function BookingRouteMap({
     };
   }, [useLeaflet]);
 
-  // Draw OSRM driving route polyline and A/B markers on Leaflet map
+  // Draw OSRM driving route polyline and A / 1..N / B markers on Leaflet map
   useEffect(() => {
     if (
       !useLeaflet ||
@@ -277,6 +284,41 @@ export default function BookingRouteMap({
     const endPt = osrm?.destinationCoords ?? dropoffCoords ?? null;
     const routeCoords = osrm?.routeCoordinates ?? [];
 
+    const nonEmptyStops = stops.filter((s) => s.address.trim().length > 0 || s.coords);
+    const osrmWaypoints = osrm?.waypointCoords ?? [];
+    const resolvedStops: Array<{ label: string; coords: LatLngPoint }> = [];
+
+    if (osrmWaypoints.length > 0) {
+      osrmWaypoints.forEach((pt, idx) => {
+        resolvedStops.push({
+          label: nonEmptyStops[idx]?.address?.trim() || `Stop ${idx + 1}`,
+          coords: pt,
+        });
+      });
+    } else {
+      nonEmptyStops.forEach((stop, idx) => {
+        if (stop.coords) {
+          resolvedStops.push({
+            label: stop.address.trim() || `Stop ${idx + 1}`,
+            coords: stop.coords,
+          });
+        }
+      });
+    }
+
+    const addStopMarkers = () => {
+      const stopMarkers: any[] = [];
+      resolvedStops.forEach((stop, idx) => {
+        const marker = L.marker([stop.coords.lat, stop.coords.lng], {
+          icon: createPinIcon(L, String(idx + 1), '#d97706'),
+        })
+          .bindPopup(`Stop ${idx + 1}: ${stop.label}`)
+          .addTo(layerGroup);
+        stopMarkers.push(marker);
+      });
+      return stopMarkers;
+    };
+
     if (routeCoords.length >= 2) {
       const polyline = L.polyline(routeCoords, {
         color: '#1d4ed8',
@@ -292,6 +334,7 @@ export default function BookingRouteMap({
           .bindPopup(pickupAddress || 'Pickup Location')
           .addTo(layerGroup);
       }
+      addStopMarkers();
       if (endPt) {
         L.marker([endPt.lat, endPt.lng], {
           icon: createPinIcon(L, 'B', '#1d4ed8'),
@@ -304,25 +347,39 @@ export default function BookingRouteMap({
       return;
     }
 
-    if (startPt && endPt) {
-      const mA = L.marker([startPt.lat, startPt.lng], {
-        icon: createPinIcon(L, 'A', '#059669'),
-      }).addTo(layerGroup);
-      const mB = L.marker([endPt.lat, endPt.lng], {
-        icon: createPinIcon(L, 'B', '#1d4ed8'),
-      }).addTo(layerGroup);
-      const group = L.featureGroup([mA, mB]);
+    const markers: any[] = [];
+    if (startPt) {
+      markers.push(
+        L.marker([startPt.lat, startPt.lng], {
+          icon: createPinIcon(L, 'A', '#059669'),
+        })
+          .bindPopup(pickupAddress || 'Pickup Location')
+          .addTo(layerGroup)
+      );
+    }
+    markers.push(...addStopMarkers());
+    if (endPt) {
+      markers.push(
+        L.marker([endPt.lat, endPt.lng], {
+          icon: createPinIcon(L, 'B', '#1d4ed8'),
+        })
+          .bindPopup(dropoffAddress || 'Drop-off Location')
+          .addTo(layerGroup)
+      );
+    }
+
+    if (markers.length >= 2) {
+      const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds(), { padding: [48, 48] });
       return;
     }
 
-    const singlePt = startPt || endPt;
-    if (singlePt) {
-      L.marker([singlePt.lat, singlePt.lng], {
-        icon: createPinIcon(L, startPt ? 'A' : 'B', startPt ? '#059669' : '#1d4ed8'),
-      }).addTo(layerGroup);
-      map.setView([singlePt.lat, singlePt.lng], 12);
-      return;
+    if (markers.length === 1) {
+      const onlyPt = startPt || endPt || resolvedStops[0]?.coords;
+      if (onlyPt) {
+        map.setView([onlyPt.lat, onlyPt.lng], 12);
+        return;
+      }
     }
 
     map.setView([SRI_LANKA_CENTER.lat, SRI_LANKA_CENTER.lng], 7);
@@ -332,6 +389,7 @@ export default function BookingRouteMap({
     directionsResult,
     pickupCoords,
     dropoffCoords,
+    stops,
     pickupAddress,
     dropoffAddress,
   ]);

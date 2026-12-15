@@ -39,6 +39,8 @@ export interface CalendarSyncBookingRecord {
   customer_phone: string;
   service_type: string;
   journey_type: string;
+  trip_direction?: 'one_way' | 'return' | string | null;
+  route_stops?: string[] | null;
   booking_status: string;
   currency: string;
   passenger_count: number;
@@ -311,6 +313,12 @@ export function buildGoogleCalendarEventPayload(
   const pickupLocation = firstLeg?.pickup_location?.trim() || 'Sri Lanka';
   const dropoffLocation = lastLeg?.dropoff_location?.trim() || 'Destination';
   const statusLabel = formatStatusLabel(booking.booking_status);
+  const routeStops = Array.isArray(booking.route_stops)
+    ? booking.route_stops.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).map((s) => s.trim())
+    : [];
+  const isReturn = booking.trip_direction === 'return' || booking.journey_type === 'return';
+  const fullRouteSummary = [pickupLocation, ...routeStops, dropoffLocation].join(' → ');
+  const returnSuffix = isReturn ? ' (Return / Up & Down)' : '';
 
   const startDate = firstLeg?.pickup_at ? new Date(firstLeg.pickup_at) : new Date(booking.created_at);
   const safeStartDate = Number.isNaN(startDate.getTime()) ? new Date() : startDate;
@@ -363,15 +371,20 @@ export function buildGoogleCalendarEventPayload(
       ? sortedLegs
           .map((leg, idx) => {
             const flightSuffix = leg.flight_number ? ` | Flight: ${leg.flight_number}` : '';
-            return `  Leg ${idx + 1}: ${leg.pickup_location} → ${leg.dropoff_location}${flightSuffix}`;
+            const legPath =
+              idx === 0 && routeStops.length > 0
+                ? `${leg.pickup_location} → ${routeStops.join(' → ')} → ${leg.dropoff_location}`
+                : `${leg.pickup_location} → ${leg.dropoff_location}`;
+            return `  Leg ${idx + 1}: ${legPath}${flightSuffix}`;
           })
           .join('\n')
-      : `  ${pickupLocation} → ${dropoffLocation}`;
+      : `  ${fullRouteSummary}`;
 
   const descriptionLines = [
     `Booking Reference: ${booking.booking_ref}`,
     `Booking Status: ${statusLabel}`,
-    `Service Type: ${formatServiceLabel(booking.service_type)} (${booking.journey_type.replace(/_/g, ' ')})`,
+    `Service Type: ${formatServiceLabel(booking.service_type)} (${isReturn ? 'Return / Up & Down' : booking.journey_type.replace(/_/g, ' ')})`,
+    ...(routeStops.length > 0 ? [`Route Stops: ${routeStops.join(' → ')}`] : []),
     '',
     `Customer Name: ${booking.customer_name}`,
     `Phone / WhatsApp: ${booking.customer_phone}`,
@@ -392,7 +405,7 @@ export function buildGoogleCalendarEventPayload(
   ];
 
   return {
-    summary: `[Chama Travels] ${booking.customer_name} - ${pickupLocation} → ${dropoffLocation} (${statusLabel})`,
+    summary: `[Chama Travels] ${booking.customer_name} - ${fullRouteSummary}${returnSuffix} (${statusLabel})`,
     location: pickupLocation,
     description: descriptionLines.join('\n'),
     start: {

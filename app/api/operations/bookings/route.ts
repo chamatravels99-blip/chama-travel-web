@@ -425,13 +425,31 @@ export async function POST(request: Request) {
           ? Math.round(rawDays * 100) / 100
           : null;
 
+      const rawTripDirection =
+        typeof input.trip_direction === 'string' ? input.trip_direction.trim().toLowerCase() : 'one_way';
+      const tripDirection: 'one_way' | 'return' = rawTripDirection === 'return' ? 'return' : 'one_way';
+
+      const routeStops: string[] = Array.isArray(input.route_stops)
+        ? input.route_stops
+            .map((s) => (typeof s === 'string' ? s.trim() : ''))
+            .filter((s) => s.length >= 2)
+            .slice(0, 10)
+            .map((s) => s.slice(0, 200))
+        : [];
+
       const noteSegments = [
         `Booking title: ${resolvedService.title}`,
         `Booking source: ${bookingSource}`,
+        `Trip direction: ${tripDirection === 'return' ? 'Return (Up & Down)' : 'One-Way'}`,
+        ...(routeStops.length > 0 ? [`Route stops: ${routeStops.join(' → ')}`] : []),
         ...(customerCountry ? [`Country: ${customerCountry}`] : []),
         ...(flightNumber ? [`Flight No: ${flightNumber}`] : []),
         ...(distanceKm && distanceKm > 0
-          ? [`Route distance: ${distanceKm} km${estimatedDuration ? ` (${estimatedDuration})` : ''}`]
+          ? [
+              `Route distance: ${distanceKm} km${estimatedDuration ? ` (${estimatedDuration})` : ''}${
+                tripDirection === 'return' ? ' [Up & Down 2x]' : ''
+              }`,
+            ]
           : []),
         ...(specialNotes ? [`Notes: ${specialNotes}`] : []),
       ];
@@ -454,6 +472,8 @@ export async function POST(request: Request) {
           ...(manualDays !== null ? { days: manualDays } : {}),
           ...(estimatedDuration !== null ? { estimated_duration: estimatedDuration } : {}),
           ...(agreedAmount !== null ? { estimated_quote_total: agreedAmount } : {}),
+          ...(tripDirection === 'return' ? { trip_direction: tripDirection } : {}),
+          ...(routeStops.length > 0 ? { route_stops: routeStops } : {}),
         },
       ];
 

@@ -32,6 +32,8 @@ type BookingLeg = {
   days?: number | null;
   estimated_duration?: string | null;
   estimated_quote_total?: number | null;
+  trip_direction?: 'one_way' | 'return';
+  route_stops?: string[];
 };
 
 class RequestError extends Error {
@@ -119,6 +121,7 @@ function validateBody(value: unknown) {
     'flight_arrival_date', 'flight_arrival_time', 'passengers', 'luggage', 'currency',
     'notes', 'promo_code', 'idempotency_key', 'legs',
     'distance_km', 'estimated_duration', 'days', 'estimated_quote_total',
+    'trip_direction', 'route_stops',
   ]);
   if (Object.keys(body).some((key) => !allowed.has(key))) {
     throw new RequestError('Booking details contain unsupported fields.', 400);
@@ -176,6 +179,27 @@ function validateBody(value: unknown) {
     throw new RequestError('Estimated quote total is invalid.', 400);
   }
   const estimatedQuoteTotal = rawEstimatedQuote !== null ? Math.round(rawEstimatedQuote * 100) / 100 : null;
+
+  const rawTripDirection =
+    typeof body.trip_direction === 'string' ? body.trip_direction.trim().toLowerCase() : '';
+  if (rawTripDirection && rawTripDirection !== 'one_way' && rawTripDirection !== 'return') {
+    throw new RequestError('Choose One-Way or Return (Up & Down) trip direction.', 400);
+  }
+  const tripDirection: 'one_way' | 'return' =
+    rawTripDirection === 'return' || (!rawTripDirection && journeyType === 'return')
+      ? 'return'
+      : 'one_way';
+
+  let routeStops: string[] = [];
+  if (body.route_stops !== undefined && body.route_stops !== null) {
+    if (!Array.isArray(body.route_stops) || body.route_stops.length > 10) {
+      throw new RequestError('You can add up to 10 intermediate route stops.', 400);
+    }
+    routeStops = body.route_stops
+      .map((s) => (typeof s === 'string' ? s.trim() : ''))
+      .filter((s) => s.length >= 2)
+      .map((s) => s.slice(0, 200));
+  }
 
   if (name.length < 2) throw new RequestError('Enter a valid name.', 400);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new RequestError('Enter a valid email address.', 400);
@@ -288,12 +312,25 @@ function validateBody(value: unknown) {
       throw new RequestError('Enter a flight number and arrival time no later than pickup.', 400);
     }
     if (journeyType === 'one_way') {
+    const hasReturnDate = typeof body.return_date === 'string' && body.return_date.trim().length > 0;
+    const hasReturnTime = typeof body.return_time === 'string' && body.return_time.trim().length > 0;
+    let resolvedPlannedEndAt = endAt;
+    if (tripDirection === 'return' && hasReturnDate && hasReturnTime) {
+      const returnAt = parseLocalColomboDate(
+        requiredText(body, 'return_date', 10),
+        requiredText(body, 'return_time', 5)
+      );
+      if (new Date(returnAt) <= new Date(pickupAt)) {
+        throw new RequestError('Return date and time must follow the pickup time.', 400);
+      }
+      resolvedPlannedEndAt = returnAt;
+    }
     legs = [{
       sequence_no: 1,
       pickup_location: pickupLocation,
       dropoff_location: dropoffLocation,
       pickup_at: pickupAt,
-      planned_end_at: endAt,
+      planned_end_at: resolvedPlannedEndAt,
       flight_number: flightNumber,
       flight_arrival_at: flightArrivalAt,
       trip_notes: notes || null,
@@ -301,6 +338,8 @@ function validateBody(value: unknown) {
       ...(days !== null ? { days } : {}),
       ...(estimatedDuration !== null ? { estimated_duration: estimatedDuration } : {}),
       ...(estimatedQuoteTotal !== null ? { estimated_quote_total: estimatedQuoteTotal } : {}),
+      ...(tripDirection === 'return' ? { trip_direction: tripDirection } : {}),
+      ...(routeStops.length > 0 ? { route_stops: routeStops } : {}),
     }];
     } else {
     const returnDate = requiredText(body, 'return_date', 10);

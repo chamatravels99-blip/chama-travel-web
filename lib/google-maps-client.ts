@@ -20,6 +20,7 @@ export interface OsrmDirectionsPayload {
   routeCoordinates: Array<[number, number]>;
   originCoords: LatLngPoint;
   destinationCoords: LatLngPoint;
+  waypointCoords?: LatLngPoint[];
 }
 
 export interface RouteMetrics {
@@ -31,6 +32,7 @@ export interface RouteMetrics {
   routeCoordinates?: Array<[number, number]>;
   originCoords?: LatLngPoint;
   destinationCoords?: LatLngPoint;
+  waypointCoords?: LatLngPoint[];
 }
 
 declare global {
@@ -389,25 +391,41 @@ export async function geocodeSriLankaAddress(address: string): Promise<LatLngPoi
 }
 
 /**
- * Calculates real road driving distance (km), duration, and GeoJSON polyline via public OSRM.
+ * Calculates real road driving distance (km), duration, and GeoJSON polyline via public OSRM,
+ * supporting optional ordered intermediate waypoints ([origin, ...waypoints, destination]).
  */
 async function calculateOsrmRouteMetrics(
   origin: string | LatLngPoint,
-  destination: string | LatLngPoint
+  destination: string | LatLngPoint,
+  waypoints: Array<string | LatLngPoint> = []
 ): Promise<RouteMetrics | null> {
-  const [originCoords, destinationCoords] = await Promise.all([
+  const validWaypoints = waypoints.filter((wp) =>
+    typeof wp === 'string' ? wp.trim().length >= 2 : Boolean(wp)
+  );
+
+  const [originCoords, destinationCoords, ...resolvedWaypoints] = await Promise.all([
     typeof origin === 'string' ? geocodeSriLankaAddress(origin) : Promise.resolve(origin),
     typeof destination === 'string'
       ? geocodeSriLankaAddress(destination)
       : Promise.resolve(destination),
+    ...validWaypoints.map((wp) =>
+      typeof wp === 'string' ? geocodeSriLankaAddress(wp) : Promise.resolve(wp)
+    ),
   ]);
 
   if (!originCoords || !destinationCoords) {
     return null;
   }
 
+  const waypointCoords = resolvedWaypoints.filter(
+    (pt): pt is LatLngPoint => pt !== null && Number.isFinite(pt.lat) && Number.isFinite(pt.lng)
+  );
+
+  const orderedPoints: LatLngPoint[] = [originCoords, ...waypointCoords, destinationCoords];
+  const coordString = orderedPoints.map((pt) => `${pt.lng},${pt.lat}`).join(';');
+
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${originCoords.lng},${originCoords.lat};${destinationCoords.lng},${destinationCoords.lat}?overview=full&geometries=geojson`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
 
@@ -444,6 +462,7 @@ async function calculateOsrmRouteMetrics(
       routeCoordinates,
       originCoords,
       destinationCoords,
+      waypointCoords,
     };
 
     return {
@@ -455,6 +474,7 @@ async function calculateOsrmRouteMetrics(
       routeCoordinates,
       originCoords,
       destinationCoords,
+      waypointCoords,
     };
   } catch {
     return null;
@@ -462,19 +482,24 @@ async function calculateOsrmRouteMetrics(
 }
 
 /**
- * Calculates driving distance (km), duration, and route geometry between origin and destination.
+ * Calculates driving distance (km), duration, and route geometry between origin, optional waypoints, and destination.
  * Uses Google DirectionsService when a valid Google Maps key is active, and seamlessly falls back
  * to 100% free OSRM road routing whenever Google Maps is missing or fails auth.
  */
 export async function calculateRouteMetrics(
   origin: string | LatLngPoint,
-  destination: string | LatLngPoint
+  destination: string | LatLngPoint,
+  waypoints: Array<string | LatLngPoint> = []
 ): Promise<RouteMetrics | null> {
   const hasOrigin = typeof origin === 'string' ? origin.trim().length > 0 : true;
   const hasDestination = typeof destination === 'string' ? destination.trim().length > 0 : true;
   if (!hasOrigin || !hasDestination) {
     return null;
   }
+
+  const validWaypoints = waypoints.filter((wp) =>
+    typeof wp === 'string' ? wp.trim().length >= 2 : Boolean(wp)
+  );
 
   if (shouldUseGoogleMaps()) {
     const google = await loadGoogleMapsScript();
@@ -485,6 +510,10 @@ export async function calculateRouteMetrics(
         typeof destination === 'string'
           ? destination.trim()
           : new google.maps.LatLng(destination.lat, destination.lng);
+      const googleWaypoints = validWaypoints.map((wp) => ({
+        location: typeof wp === 'string' ? wp.trim() : new google.maps.LatLng(wp.lat, wp.lng),
+        stopover: true,
+      }));
 
       const googleResult = await new Promise<RouteMetrics | null>((resolve) => {
         const directionsService = new google.maps.DirectionsService();
@@ -492,6 +521,7 @@ export async function calculateRouteMetrics(
           {
             origin: originValue,
             destination: destinationValue,
+            ...(googleWaypoints.length > 0 ? { waypoints: googleWaypoints } : {}),
             travelMode: google.maps.TravelMode.DRIVING,
             region: 'LK',
           },
@@ -532,7 +562,7 @@ export async function calculateRouteMetrics(
     }
   }
 
-  return calculateOsrmRouteMetrics(origin, destination);
+  return calculateOsrmRouteMetrics(origin, destination, validWaypoints);
 }
 
 /**

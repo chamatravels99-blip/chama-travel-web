@@ -28,6 +28,10 @@ export interface BillingCompanySettings {
 export interface InvoiceRenderOptions {
   invoiceNote?: string | null;
   companySettings?: BillingCompanySettings | null;
+  routeMeta?: {
+    tripDirection?: string | null;
+    routeStops?: string[] | null;
+  } | null;
 }
 
 export interface ReceiptRenderOptions {
@@ -38,6 +42,8 @@ export interface ReceiptRenderOptions {
   journey?: {
     service_type?: string | null;
     journey_type?: string | null;
+    trip_direction?: string | null;
+    route_stops?: string[] | null;
     passenger_count?: number | null;
     luggage_count?: number | null;
     pickup_location?: string | null;
@@ -756,12 +762,30 @@ export async function renderInvoicePdf(
     companySettings: options.companySettings,
   });
 
-  // Build route summary from legs
+  // Build route summary from legs + optional stops & return direction
   const firstLeg = legs[0];
   const lastLeg = legs[legs.length - 1] ?? firstLeg;
-  const routeText = firstLeg
-    ? `${str(firstLeg.pickup_location)} -> ${str(lastLeg?.dropoff_location ?? firstLeg.dropoff_location)}`
+  const rawStops = Array.isArray(options.routeMeta?.routeStops)
+    ? options.routeMeta.routeStops
+    : Array.isArray(booking.route_stops)
+      ? booking.route_stops
+      : [];
+  const cleanStops = rawStops
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+    .map((s) => s.trim());
+  const resolvedDirection =
+    options.routeMeta?.tripDirection ||
+    (typeof booking.trip_direction === 'string' ? booking.trip_direction : null) ||
+    (booking.journey_type === 'return' ? 'return' : 'one_way');
+  const isReturnInvoice = resolvedDirection === 'return';
+  const baseRouteText = firstLeg
+    ? [
+        str(firstLeg.pickup_location),
+        ...cleanStops,
+        str(lastLeg?.dropoff_location ?? firstLeg.dropoff_location),
+      ].join(' -> ')
     : 'Custom Sri Lanka Itinerary';
+  const routeText = isReturnInvoice ? `${baseRouteText} (Return / Up & Down)` : baseRouteText;
   const travelDateText = firstLeg?.pickup_at ? formatDateTime(firstLeg.pickup_at) : 'As scheduled';
 
   const leftRows: Array<{ label: string; value: string; bold?: boolean }> = [
@@ -1129,9 +1153,18 @@ export async function renderReceiptPdf(
     ...(customer.phone ? [{ label: 'Phone / WhatsApp', value: str(customer.phone) }] : []),
   ];
 
+  const receiptStops = Array.isArray(journeyOpt?.route_stops)
+    ? journeyOpt.route_stops
+        .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+        .map((s) => s.trim())
+    : [];
+  const isReturnReceipt =
+    journeyOpt?.trip_direction === 'return' || journeyOpt?.journey_type === 'return';
   const routeFromJourney =
     journeyOpt?.pickup_location && journeyOpt?.dropoff_location
-      ? `${journeyOpt.pickup_location} -> ${journeyOpt.dropoff_location}`
+      ? `${[journeyOpt.pickup_location, ...receiptStops, journeyOpt.dropoff_location].join(' -> ')}${
+          isReturnReceipt ? ' (Return / Up & Down)' : ''
+        }`
       : null;
 
   const rightRows: Array<{ label: string; value: string; bold?: boolean }> = [
