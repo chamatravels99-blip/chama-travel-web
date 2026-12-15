@@ -216,6 +216,12 @@ export async function POST(request: Request) {
       const ruleType = typeof input.rule_type === 'string' ? input.rule_type.trim() : '';
       const unit = typeof input.unit === 'string' ? input.unit : '';
       const amountText = typeof input.amount === 'string' ? input.amount.trim() : String(input.amount ?? '');
+      const includedKmText =
+        input.included_km_per_day === null ||
+        input.included_km_per_day === undefined ||
+        input.included_km_per_day === ''
+          ? '0'
+          : String(input.included_km_per_day).trim();
       const minText =
         input.min_quantity === null || input.min_quantity === undefined || input.min_quantity === ''
           ? null
@@ -225,6 +231,7 @@ export async function POST(request: Request) {
           ? null
           : String(input.max_quantity).trim();
       const amount = Number(amountText);
+      const includedKmPerDay = unit === 'day' ? Number(includedKmText) : 0;
       const minQuantity = minText === null ? null : Number(minText);
       const maxQuantity = maxText === null ? null : Number(maxText);
 
@@ -239,13 +246,22 @@ export async function POST(request: Request) {
         !/^\d{1,10}(?:\.\d{1,2})?$/.test(amountText) ||
         !Number.isFinite(amount) ||
         amount < 0 ||
+        (unit === 'day' &&
+          (!/^\d{1,8}(?:\.\d{1,2})?$/.test(includedKmText) ||
+            !Number.isFinite(includedKmPerDay) ||
+            includedKmPerDay < 0 ||
+            includedKmPerDay > 50000)) ||
         (minText !== null && (!/^\d{1,8}(?:\.\d{1,2})?$/.test(minText) || !Number.isFinite(minQuantity))) ||
         (maxText !== null && (!/^\d{1,8}(?:\.\d{1,2})?$/.test(maxText) || !Number.isFinite(maxQuantity))) ||
         (minQuantity !== null && maxQuantity !== null && maxQuantity < minQuantity) ||
         typeof input.is_active !== 'boolean'
       ) {
         return NextResponse.json(
-          { success: false, error: 'Pricing rule details are invalid. Check amount, unit, and quantity bounds.' },
+          {
+            success: false,
+            error:
+              'Pricing rule details are invalid. Check amount, unit, included KM per day, and quantity bounds.',
+          },
           { status: 400 }
         );
       }
@@ -260,6 +276,7 @@ export async function POST(request: Request) {
         p_min_quantity: minQuantity,
         p_max_quantity: maxQuantity,
         p_is_active: input.is_active,
+        p_included_km_per_day: includedKmPerDay,
       });
       if (error) {
         console.error('Pricing rule update failed.', error.code, error.message);

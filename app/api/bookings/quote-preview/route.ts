@@ -24,12 +24,17 @@ export type PublicCategoryQuotePreview = {
     km: number;
     day: number;
     other: number;
+    included_km?: number;
+    billable_km?: number;
   };
   lines: Array<{
     label: string;
     unit: string;
     quantity: number;
     unit_amount: number;
+    included_km_per_day?: number;
+    included_km?: number;
+    breakdown_label?: string;
     line_total: number;
   }>;
 };

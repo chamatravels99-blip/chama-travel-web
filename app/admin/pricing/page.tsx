@@ -27,6 +27,7 @@ type PricingRule = {
   rule_type: string;
   unit: string;
   amount: number;
+  included_km_per_day?: number | null;
   min_quantity: number | null;
   max_quantity: number | null;
   is_active: boolean;
@@ -71,6 +72,9 @@ type QuotePreviewLine = {
   category_name: string;
   quantity: number;
   unit_amount: number;
+  included_km_per_day?: number;
+  included_km?: number;
+  breakdown_label?: string;
   line_total: number;
 };
 
@@ -85,6 +89,16 @@ type QuotePreviewResult = {
     service_type: string;
     currency: string;
   } | null;
+  inputs?: {
+    service_type?: string;
+    category_id?: string | null;
+    days?: number;
+    passengers?: number;
+    legs?: number;
+    km?: number;
+    included_km?: number;
+    billable_km?: number;
+  };
   lines: QuotePreviewLine[];
   message: string;
 };
@@ -167,6 +181,7 @@ export default function PricingPage() {
     rule_type: '',
     unit: 'booking',
     amount: '',
+    included_km_per_day: '',
     min_quantity: '',
     max_quantity: '',
     is_active: true,
@@ -308,6 +323,7 @@ export default function PricingPage() {
       rule_type: '',
       unit: 'booking',
       amount: '',
+      included_km_per_day: '',
       min_quantity: '',
       max_quantity: '',
       is_active: true,
@@ -325,6 +341,10 @@ export default function PricingPage() {
       rule_type: rule.rule_type,
       unit: rule.unit,
       amount: String(rule.amount),
+      included_km_per_day:
+        rule.unit === 'day' && Number(rule.included_km_per_day ?? 0) > 0
+          ? String(rule.included_km_per_day)
+          : '',
       min_quantity: rule.min_quantity === null ? '' : String(rule.min_quantity),
       max_quantity: rule.max_quantity === null ? '' : String(rule.max_quantity),
       is_active: rule.is_active,
@@ -375,6 +395,17 @@ export default function PricingPage() {
       setError('Enter a valid non-negative rate amount.');
       return;
     }
+    const includedKm =
+      ruleForm.unit === 'day' && ruleForm.included_km_per_day.trim() !== ''
+        ? Number(ruleForm.included_km_per_day)
+        : 0;
+    if (
+      ruleForm.unit === 'day' &&
+      (!Number.isFinite(includedKm) || includedKm < 0 || includedKm > 50000)
+    ) {
+      setError('Included KM per Day must be between 0 and 50,000.');
+      return;
+    }
     const minQ = ruleForm.min_quantity.trim() ? Number(ruleForm.min_quantity) : null;
     const maxQ = ruleForm.max_quantity.trim() ? Number(ruleForm.max_quantity) : null;
     if ((minQ !== null && minQ < 0) || (maxQ !== null && maxQ < 0)) {
@@ -399,6 +430,7 @@ export default function PricingPage() {
           rule_type: ruleForm.rule_type.trim(),
           unit: ruleForm.unit,
           amount: amt.toFixed(2),
+          included_km_per_day: ruleForm.unit === 'day' ? includedKm.toFixed(2) : '0',
           min_quantity: minQ,
           max_quantity: maxQ,
           is_active: ruleForm.is_active,
@@ -434,6 +466,8 @@ export default function PricingPage() {
           rule_type: rule.rule_type,
           unit: rule.unit,
           amount: Number(rule.amount).toFixed(2),
+          included_km_per_day:
+            rule.unit === 'day' ? Number(rule.included_km_per_day ?? 0).toFixed(2) : '0',
           min_quantity: rule.min_quantity,
           max_quantity: rule.max_quantity,
           is_active: !rule.is_active,
@@ -902,6 +936,17 @@ export default function PricingPage() {
                     Matched Package: <strong>{simResult.package.name}</strong> ({simResult.package.code})
                   </p>
                 )}
+                {Number(simResult.inputs?.included_km ?? 0) > 0 && (
+                  <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-blue-100/80 px-2.5 py-0.5 text-[11px] font-bold text-blue-900">
+                    <span>
+                      Included allowance: {Number(simResult.inputs?.included_km).toLocaleString('en-US')} km
+                    </span>
+                    <span>·</span>
+                    <span>
+                      Billable extra KM: {Number(simResult.inputs?.billable_km ?? 0).toLocaleString('en-US')} km
+                    </span>
+                  </p>
+                )}
               </div>
               {simResult.matched && simResult.total !== null && (
                 <div className="rounded-xl bg-emerald-700 px-4 py-2 text-right text-white shadow-sm">
@@ -922,7 +967,12 @@ export default function PricingPage() {
                     <div>
                       <span className="font-bold text-slate-900">{line.rule_type}</span>
                       <span className="ml-2 text-slate-500">
-                        ({line.category_name} · {line.quantity} × {formatMoney(simResult.currency, line.unit_amount)} / {line.unit})
+                        (
+                        {line.category_name} ·{' '}
+                        {line.breakdown_label
+                          ? line.breakdown_label
+                          : `${line.quantity} × ${formatMoney(simResult.currency, line.unit_amount)} / ${line.unit}`}
+                        )
                       </span>
                     </div>
                     <span className="font-extrabold text-slate-900">
@@ -1034,6 +1084,11 @@ export default function PricingPage() {
                           {formatMoney(rule.currency, rule.amount)}
                         </p>
                         <p className="text-[11px] text-slate-500">{unitLabel(rule.unit)}</p>
+                        {rule.unit === 'day' && Number(rule.included_km_per_day ?? 0) > 0 && (
+                          <span className="mt-1 inline-flex rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 ring-1 ring-inset ring-blue-600/20">
+                            {Number(rule.included_km_per_day).toLocaleString('en-US')} km/day included
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-slate-600">
                         {rule.min_quantity === null && rule.max_quantity === null
@@ -1141,6 +1196,11 @@ export default function PricingPage() {
                         {formatMoney(rule.currency, rule.amount)}
                       </span>
                       <span className="block text-[11px] text-slate-500">{unitLabel(rule.unit)}</span>
+                      {rule.unit === 'day' && Number(rule.included_km_per_day ?? 0) > 0 && (
+                        <span className="mt-1 inline-flex rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 ring-1 ring-inset ring-blue-600/20">
+                          {Number(rule.included_km_per_day).toLocaleString('en-US')} km/day incl.
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-400 block">Vehicle</span>
@@ -1309,6 +1369,28 @@ export default function PricingPage() {
                       className="mt-1 block w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm font-bold text-slate-900"
                     />
                   </label>
+
+                  {ruleForm.unit === 'day' && (
+                    <label className="block text-xs font-bold text-slate-700 sm:col-span-2">
+                      Included KM per Day (Free Allowance)
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="50000"
+                        inputMode="decimal"
+                        value={ruleForm.included_km_per_day}
+                        onChange={(e) =>
+                          setRuleForm({ ...ruleForm, included_km_per_day: e.target.value })
+                        }
+                        placeholder="e.g. 100 (leave blank or 0 for no free KM allowance)"
+                        className="mt-1 block w-full rounded-xl border border-blue-300 bg-blue-50/30 p-2.5 text-sm font-bold text-slate-900"
+                      />
+                      <span className="mt-1 block text-[11px] font-medium text-slate-500">
+                        Extra KM charges apply only after <code className="font-mono">days × included KM</code> is exceeded (e.g., 100 km/day).
+                      </span>
+                    </label>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block text-xs font-bold text-slate-700">

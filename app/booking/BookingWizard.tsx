@@ -81,12 +81,17 @@ interface QuotePreviewEntry {
     km: number;
     day: number;
     other: number;
+    included_km?: number;
+    billable_km?: number;
   };
   lines: Array<{
     label: string;
     unit: string;
     quantity: number;
     unit_amount: number;
+    included_km_per_day?: number;
+    included_km?: number;
+    breakdown_label?: string;
     line_total: number;
   }>;
 }
@@ -1314,14 +1319,21 @@ export default function BookingWizard({
                               Base: {formatMoney(currency, quote.breakdown.base)}
                             </span>
                           )}
-                          {quote.breakdown.km > 0 && (
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
-                              KM ({distanceKm}): {formatMoney(currency, quote.breakdown.km)}
-                            </span>
-                          )}
                           {quote.breakdown.day > 0 && (
                             <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
-                              Days ({days}): {formatMoney(currency, quote.breakdown.day)}
+                              Days ({days}
+                              {Number(quote.breakdown.included_km ?? 0) > 0
+                                ? `, ${quote.breakdown.included_km} km incl.`
+                                : ''}
+                              ): {formatMoney(currency, quote.breakdown.day)}
+                            </span>
+                          )}
+                          {quote.breakdown.km > 0 && (
+                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-semibold">
+                              {Number(quote.breakdown.included_km ?? 0) > 0
+                                ? `Extra KM (${quote.breakdown.billable_km ?? distanceKm})`
+                                : `KM (${distanceKm})`}
+                              : {formatMoney(currency, quote.breakdown.km)}
                             </span>
                           )}
                           {quote.breakdown.other > 0 && (
